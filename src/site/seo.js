@@ -11,9 +11,12 @@ const { translit, parseStars } = require('../catalog/normalize');
 const AREA_BG = {
   ANTALYA: 'Анталия', BELEK: 'Белек', SIDE: 'Сиде', ALANYA: 'Алания', KEMER: 'Кемер', BODRUM: 'Бодрум', MARMARIS: 'Мармарис',
   FETHIYE: 'Фетие', DALAMAN: 'Даламан', KUSADASI: 'Кушадасъ', DIDIM: 'Дидим', CESME: 'Чешме', IZMIR: 'Измир', AYVALIK: 'Айвалък',
-  ISTANBUL: 'Истанбул', KAPADOKYA: 'Кападокия', CANAKKALE: 'Чанаккале', EDREMIT: 'Едремит', SEFERIHISAR: 'Сеферихисар', TEKIRDAG: 'Текирдаг', CORLU: 'Чорлу',
+  ISTANBUL: 'Истанбул', KAPADOKYA: 'Кападокия', CANAKKALE: 'Чанаккале', EDREMIT: 'Едремит', SEFERIHISAR: 'Сеферихисар', TEKIRDAG: 'Текирдаг', CORLU: 'Чорлу', AYDIN: 'Айдън', BALIKESIR: 'Балъкесир',
 };
 const areaName = (a) => AREA_BG[a] || (a ? a.charAt(0) + a.slice(1).toLowerCase() : '');
+// Горната лента: първо тези (ако се показват), после останалите по брой хотели; TOP_SHOWN се виждат, другите – в „Още“
+const TOP = ['ANTALYA', 'BELEK', 'SIDE', 'ALANYA', 'KEMER', 'BODRUM', 'MARMARIS', 'KUSADASI', 'FETHIYE', 'DIDIM', 'DALAMAN', 'CESME', 'IZMIR'];
+const TOP_SHOWN = 7;
 const AMEN = { slides: 'с аквапарк', beach: 'със собствен плаж', sea: 'на първа линия', adults: 'само за възрастни', spa: 'със СПА център', kids: 'с детски клуб' };
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -53,8 +56,20 @@ function createSeo({ catalog, content = null, geo = null, searchable, template, 
   }
   const areaBySlug = (slug) => areaList().find((a) => areaSlug(a.area) === slug) || null;
 
+  // Връзките към курортите в горната лента. current – курортът на страницата (на страницата на курорта – aria-current).
+  // На телефона „Още“ го няма – всички са в един ред, който се плъзга (затова „още“-курортите са и в реда, скрити на компютър).
+  function topNav(current = '', isPage = false) {
+    const list = areaList().filter((a) => a.hotels.length >= 3 || a.area === current).map((a) => a.area); // курорт с 1-2 хотела – само долу
+    const order = [...TOP.filter((a) => list.includes(a)), ...list.filter((a) => !TOP.includes(a))];
+    const link = (a, cls = '') => `<a href="${areaPath(a)}"${cls ? ` class="${cls}"` : ''}${a === current ? (isPage ? ' aria-current="page"' : ' data-cur=""') : ''}>${esc(areaName(a))}</a>`;
+    const main = order.slice(0, TOP_SHOWN);
+    const more = order.slice(TOP_SHOWN);
+    return `<nav class="topnav" aria-label="Курорти">${main.map((a) => link(a)).join('')}${more.map((a) => link(a, 'm')).join('')}${more.length
+      ? `<details class="topnav-more"><summary${more.includes(current) ? ' data-cur=""' : ''}>Още курорти</summary><div class="topnav-menu">${more.map((a) => link(a)).join('')}</div></details>` : ''}</nav>`;
+  }
+
   // Обща част: <head>, <base>, атрибутите на <body>, съдържанието
-  function page({ depth = 0, title, description, canonical = '', image = '', robots = index ? 'index, follow' : 'noindex', ld = [], body = {}, seo = '', hotel = '', status = 200 }) {
+  function page({ depth = 0, title, description, canonical = '', image = '', robots = index ? 'index, follow' : 'noindex', ld = [], body = {}, seo = '', hotel = '', status = 200, area: cur = '', areaPage = false }) {
     const head = [
       `<title>${esc(title)}</title>`,
       `<meta name="description" content="${esc(description)}">`,
@@ -77,7 +92,8 @@ function createSeo({ catalog, content = null, geo = null, searchable, template, 
       .replace('<!--HEAD-->', head)
       .replace('<body data-page="">', `<body data-page="${esc(body['data-page'] || 'home')}"${attrs.replace(/ data-page="[^"]*"/, '')}>`)
       .replace('<!--SEO-->', seo)
-      .replace('<!--NAV-->', nav);
+      .replace('<!--NAV-->', nav)
+      .replace('<!--TOPNAV-->', topNav(cur, areaPage));
     if (hotel) html = html.replace('<section id="hotel" class="hotel-page" hidden></section>', `<section id="hotel" class="hotel-page">${hotel}</section>`);
     return { status, html, robots };
   }
@@ -118,6 +134,8 @@ function createSeo({ catalog, content = null, geo = null, searchable, template, 
       canonical: abs(areaPath(a.area)),
       image: firstImg ? firstImg.s.big : heroImage,
       body: { 'data-page': 'area', 'data-area': a.area, 'data-name': name },
+      area: a.area,
+      areaPage: true,
       seo,
       ld: [
         { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
@@ -160,6 +178,7 @@ function createSeo({ catalog, content = null, geo = null, searchable, template, 
       // без описание и снимки страницата е празна – не за Google
       robots: index && (sections.length || photos.length) ? 'index, follow' : 'noindex',
       body: { 'data-page': 'hotel', 'data-hotel': h.id, 'data-name': h.name, class: 'view-hotel' },
+      area: h.area,
       hotel: snap,
       ld: [
         {
