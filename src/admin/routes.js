@@ -13,7 +13,7 @@
 //   POST /admin/api/users/:name/password|role|delete     (само администратор)
 //   POST /admin/api/password { current, password }       собствената парола (всеки)
 //   GET  /admin/api/home                      промоции, лента, контакти, снимки на курортите (началната страница)
-//   POST /admin/api/promotions, /promotions/:id/on|off|delete|up|down, /banner, /contacts, /area-image
+//   POST /admin/api/promotions, /promotions/:id/on|off|delete|up|down, /banner, /contacts, /offices, /area-image
 //   GET  /admin/api/hot, POST /admin/api/hot/run|on|off      „Горещи цени“
 //   POST /admin/api/hot/dates, /hot/dates/:id/delete, /hot/dates/:id/hotels { hotelId, action }
 //
@@ -75,6 +75,7 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     ['POST', /^\/admin\/api\/promotions\/(P[a-z0-9]{3,20})\/(on|off|delete|up|down)$/, promotionAction],
     ['POST', /^\/admin\/api\/banner$/, bannerSet],
     ['POST', /^\/admin\/api\/contacts$/, contactsSet],
+    ['POST', /^\/admin\/api\/offices$/, officesSet],
     ['POST', /^\/admin\/api\/area-image$/, areaImageSet],
     ['GET', /^\/admin\/api\/hotel-photos\/(H\d+)$/, hotelPhotos],
     ['GET', /^\/admin\/api\/hot$/, hotStatus],
@@ -469,6 +470,7 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
       }),
       banner: settings.banner,
       contacts: settings.contacts,
+      offices: settings.offices,
       areaImages: settings.data.areaImages || {},
       siteUrl,
     };
@@ -505,6 +507,13 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     needSettings();
     bad(() => settings.setContacts(body));
     log.info(`[admin] ${user}: контакти на сайта`);
+    return homeSettings();
+  }
+
+  function officesSet({ body, user }) {
+    needSettings();
+    const list = bad(() => settings.setOffices(body && body.offices));
+    log.info(`[admin] ${user}: офиси на сайта (${list.length})`);
     return homeSettings();
   }
 

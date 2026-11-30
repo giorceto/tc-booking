@@ -229,7 +229,7 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
     if (!homeCache || homeCache.ver !== ver || Date.now() - homeCache.at > homeTtlMs) {
       const body = settings
         ? buildHome({ catalog, content, settings, searchable, hotelsOf: (op) => engine.supplierHotels(op), trusted: (l) => engine.trusted(l), heroImage: SITE_HERO })
-        : { hero: SITE_HERO ? [{ image: SITE_HERO }] : [], areas: areas().areas, collections: [], promos: [], popular: [], banner: null, contacts: {} };
+        : { hero: SITE_HERO ? [{ image: SITE_HERO }] : [], areas: areas().areas, collections: [], promos: [], popular: [], banner: null, contacts: {}, offices: [] };
       for (const p of body.promos) if (p.code) p.label = promoInfo(findPromo(p.code))?.label || '';
       body.hot = hot && settings && settings.hotEnabled ? hot.view() : null;
       homeCache = { at: Date.now(), ver, body };

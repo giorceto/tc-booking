@@ -142,7 +142,9 @@ function buildHome({ catalog, content, settings, searchable, hotelsOf = () => []
   const banner = b.active && b.text ? { text: b.text, code: b.code && settings.findPromo(b.code) ? b.code : '' } : null;
   const contacts = Object.fromEntries(Object.entries(settings.contacts).filter(([, v]) => v));
 
-  return { hero, areas, collections, promos, popular, banner, contacts };
+  const offices = settings.offices;
+
+  return { hero, areas, collections, promos, popular, banner, contacts, offices };
 }
 
 // Промоцията на хотела за резултатите и страницата му (етикетът и заглавието), или null

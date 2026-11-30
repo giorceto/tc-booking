@@ -1634,23 +1634,54 @@ function renderBanner() {
     b.code ? (used ? h('span', { class: 'banner-code on' }, `Код ${b.code} е приложен`) : h('button', { type: 'button', class: 'banner-code', onclick: async () => { await applyPromo(b.code); renderBanner(); } }, `Използвай код ${b.code}`)) : null);
 }
 
+// Телефон за tel: – 02 931 30 72 -> +35929313072, 0888 35 30 55 -> +359888353055
+function telHref(x) {
+  let n = String(x).replace(/[^\d+]/g, '');
+  if (n.startsWith('00')) n = `+${n.slice(2)}`;
+  else if (n.startsWith('0')) n = `+359${n.slice(1)}`;
+  else if (!n.startsWith('+')) n = `+${n}`;
+  return `tel:${n}`;
+}
+
+// Долната част (админ → Начална страница): връзка с нас и офисите горе; фирмените данни и документите – на един ред долу.
+// Във футъра – само по един телефон на офис; адресите, имейлите, всички телефони и банковите сметки са на страницата „Контакти“ (contactsUrl).
 function renderFooter() {
-  const c = (HOME.data && HOME.data.contacts) || {};
-  const digits = (x) => String(x).replace(/[^\d+]/g, '');
-  const items = [
-    c.phone ? h('li', null, h('span', null, 'Телефон'), h('a', { href: `tel:${digits(c.phone)}` }, c.phone)) : null,
-    c.viber ? h('li', null, h('span', null, 'Viber'), h('a', { href: `viber://chat?number=${encodeURIComponent(digits(c.viber))}` }, c.viber)) : null,
-    c.whatsapp ? h('li', null, h('span', null, 'WhatsApp'), h('a', { href: `https://wa.me/${digits(c.whatsapp).replace('+', '')}`, target: '_blank', rel: 'noopener' }, c.whatsapp)) : null,
-    c.email ? h('li', null, h('span', null, 'Имейл'), h('a', { href: `mailto:${c.email}` }, c.email)) : null,
-    c.address ? h('li', null, h('span', null, 'Офис'), c.address) : null,
-    c.hours ? h('li', null, h('span', null, 'Работно време'), c.hours) : null,
-    c.license ? h('li', null, h('span', null, 'Лиценз'), c.license) : null,
+  const d = HOME.data || {};
+  const c = d.contacts || {};
+  const offices = d.offices || [];
+  const ext = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener' }, text);
+  const sep = (list) => list.flatMap((x, i) => (i ? [h('span', { class: 'dot', 'aria-hidden': 'true' }, ' · '), x] : [x]));
+  const firstPhone = (list) => String(list || '').split(',').map((x) => x.trim()).find(Boolean);
+
+  const quick = [
+    c.phone ? h('li', null, h('a', { href: telHref(c.phone) }, c.phone)) : null,
+    c.email ? h('li', null, h('a', { href: `mailto:${c.email}` }, c.email)) : null,
+    c.emergency ? h('li', null, h('small', null, 'Спешни случаи: '), h('a', { href: telHref(c.emergency) }, c.emergency)) : null,
+    !offices.length && c.address ? h('li', null, c.address) : null,
   ].filter(Boolean);
+
+  // офисите – само град и телефон; адресите, имейлите и всички телефони са на страницата „Контакти“
+  const officeList = offices.filter((o) => firstPhone(o.phones)).length ? h('ul', { class: 'foot-offices' }, offices.map((o) => {
+    const ph = firstPhone(o.phones);
+    return ph ? h('li', null, h('span', null, o.city || o.name), h('a', { href: telHref(ph) }, ph)) : null;
+  })) : null;
+
+  const legal = [c.company ? `© ${new Date().getFullYear()} ${c.company}` : `© ${new Date().getFullYear()} Tours Club`, c.eik ? `ЕИК ${c.eik}` : null, c.license ? `Лиценз за туроператор ${c.license}` : null, c.seat ? `Седалище: ${c.seat}` : null].filter(Boolean);
+  const docs = [
+    c.termsUrl ? ext(c.termsUrl, 'Общи условия') : null,
+    c.privacyUrl ? ext(c.privacyUrl, 'Политика за поверителност') : null,
+    c.cookiesUrl ? ext(c.cookiesUrl, 'Бисквитки') : null,
+    c.contactsUrl ? ext(c.contactsUrl, 'Всички контакти') : null,
+  ].filter(Boolean);
+
   fill($('foot').querySelector('.foot-in'),
-    h('div', { class: 'foot-brand' }, h('strong', null, 'Tours Club'), h('p', null, 'Хотели в Турция с цени в реално време.')),
-    items.length ? h('ul', { class: 'foot-contacts' }, items) : null,
-    h('p', { class: 'foot-note' }, 'Цените са за целия престой в една стая, с включено ранно записване. Заявката не е плащане – ще се свържем с вас за потвърждение.'),
-    h('p', { class: 'foot-copy' }, `© ${new Date().getFullYear()} Tours Club`));
+    h('div', { class: 'foot-grid' },
+      h('section', { class: 'foot-brand' }, h('strong', null, 'Tours Club'), quick.length ? h('ul', { class: 'foot-contacts' }, quick) : null),
+      officeList ? h('section', { 'aria-label': 'Офиси' }, officeList) : null),
+    h('div', { class: 'foot-bottom' },
+      docs.length ? h('p', { class: 'foot-docs' }, sep(docs)) : null,
+      h('p', { class: 'foot-legal' }, sep(legal)),
+      h('p', { class: 'foot-note' }, 'Цените са за целия престой в една стая, с ранно записване. Заявката не е плащане – ще се свържем с вас за потвърждение.')));
 }
 
 // Голямата снимка: няколко снимки една след друга (без движение, ако човекът е избрал така)

@@ -996,14 +996,41 @@ function drawHome(box, r) {
     r.promotions.length ? h('table', { class: 'promo-table' }, h('tbody', null, rows)) : h('p', { class: 'muted small' }, 'Още няма промоции.'));
 
   // контакти
-  const C = [['phone', 'Телефон'], ['viber', 'Viber'], ['whatsapp', 'WhatsApp'], ['email', 'Имейл'], ['address', 'Адрес на офиса'], ['hours', 'Работно време'], ['license', 'Лиценз на туроператор']];
-  const cIn = Object.fromEntries(C.map(([k, l]) => [k, h('input', { value: r.contacts[k] || '', 'aria-label': l, placeholder: l, maxlength: k === 'address' ? '200' : '100' })]));
+  const C = [['phone', 'Телефон'], ['viber', 'Viber'], ['whatsapp', 'WhatsApp'], ['email', 'Имейл'], ['emergency', 'Телефон за спешни случаи'], ['hours', 'Работно време (общо)'], ['address', 'Адрес (ако няма офиси по-долу)']];
+  const L = [['company', 'Юридическо име, напр. „… ООД“'], ['eik', 'ЕИК'], ['license', 'Лиценз на туроператор'], ['seat', 'Седалище и адрес на управление'], ['termsUrl', 'Общи условия – адрес (https://…)'], ['privacyUrl', 'Политика за поверителност – адрес (https://…)'], ['cookiesUrl', 'Политика за бисквитките – адрес (https://…)'], ['contactsUrl', 'Страница „Контакти“ – адрес (https://…)']];
+  const LONG = { address: '200', seat: '200', termsUrl: '300', privacyUrl: '300', cookiesUrl: '300', contactsUrl: '300' };
+  const cIn = Object.fromEntries([...C, ...L].map(([k, l]) => [k, h('input', { value: r.contacts[k] || '', 'aria-label': l, placeholder: l, maxlength: LONG[k] || '100', type: /Url$/.test(k) ? 'url' : 'text' })]));
+  const missing = L.filter(([k]) => ['company', 'eik', 'license', 'privacyUrl'].includes(k) && !r.contacts[k]).map(([, l]) => l.split(/[,–(]/)[0].trim());
   const contacts = h('section', { class: 'markup-box' },
-    h('h2', { class: 'set-title' }, 'Контакти на сайта'),
-    h('form', { class: 'h-contacts', onsubmit: (e) => { e.preventDefault(); act('api/contacts', Object.fromEntries(C.map(([k]) => [k, cIn[k].value])), 'Контактите са записани'); } },
+    h('h2', { class: 'set-title' }, 'Контакти и фирмени данни'),
+    h('form', { class: 'h-contacts', novalidate: true, onsubmit: (e) => { e.preventDefault(); act('api/contacts', Object.fromEntries([...C, ...L].map(([k]) => [k, cIn[k].value])), 'Записано'); } },
       C.map(([k, l]) => h('label', null, h('span', { class: 'muted small' }, l), cIn[k])),
+      h('h3', { class: 'h-sub' }, 'Фирмени данни и документи'),
+      L.map(([k, l]) => h('label', { class: /Url$|seat/.test(k) ? 'h-span2' : null }, h('span', { class: 'muted small' }, l), cIn[k])),
       h('div', null, h('button', { class: 'primary', type: 'submit' }, 'Запиши'))),
-    h('p', { class: 'muted small' }, 'Показват се в долната част на сайта. Празните не се показват.'));
+    missing.length ? h('p', { class: 'flag' }, `Липсва: ${missing.join(', ')}. Без тях футърът не показва кой получава данните на клиента.`) : null,
+    h('p', { class: 'muted small' }, 'Контактите, фирмените данни и документите са в долната част на всяка страница. Празните не се показват.'));
+
+  // офисите – в долната част на сайта, в този ред
+  const OF = [['name', 'Име, напр. Офис Варна', 60], ['city', 'Град', 40], ['address', 'Адрес', 200], ['phones', 'Телефони, със запетая', 120], ['email', 'Имейл', 100], ['hours', 'Работно време', 120]];
+  const rowsOf = r.offices.map((o) => ({ ...o }));
+  const officeBox = h('div', { class: 'h-offices' });
+  const drawOffices = () => fill(officeBox, rowsOf.map((o, i) => h('fieldset', { class: 'h-office' },
+    h('legend', null, o.name || `Офис ${i + 1}`),
+    OF.map(([k, l, n]) => h('label', { class: k === 'address' || k === 'phones' ? 'h-span2' : null }, h('span', { class: 'muted small' }, l),
+      h('input', { value: o[k] || '', maxlength: String(n), 'aria-label': l, oninput: (e) => (o[k] = e.target.value) }))),
+    h('div', { class: 'h-office-btns' },
+      h('button', { type: 'button', class: 'small-btn', disabled: i === 0, 'aria-label': 'По-нагоре', onclick: () => { [rowsOf[i - 1], rowsOf[i]] = [rowsOf[i], rowsOf[i - 1]]; drawOffices(); } }, '↑'), ' ',
+      h('button', { type: 'button', class: 'small-btn', disabled: i === rowsOf.length - 1, 'aria-label': 'По-надолу', onclick: () => { [rowsOf[i + 1], rowsOf[i]] = [rowsOf[i], rowsOf[i + 1]]; drawOffices(); } }, '↓'), ' ',
+      h('button', { type: 'button', class: 'small-btn danger', onclick: () => { rowsOf.splice(i, 1); drawOffices(); } }, 'Махни')))));
+  drawOffices();
+  const offices = h('section', { class: 'markup-box' },
+    h('h2', { class: 'set-title' }, 'Офиси'),
+    h('p', { class: 'muted small' }, 'В долната част на сайта, в този ред – само градът и първият телефон (сложете първи този, на който да звънят). Промените важат след „Запиши офисите“.'),
+    officeBox,
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'small-btn', onclick: () => { rowsOf.push({}); drawOffices(); } }, '+ Добави офис'),
+      h('button', { type: 'button', class: 'primary', onclick: () => act('api/offices', { offices: rowsOf }, 'Офисите са записани') }, 'Запиши офисите')));
 
   // снимки на курортите
   const aSel = h('select', { 'aria-label': 'Курорт' }, Object.entries(AREA_NAMES).map(([k, n]) => h('option', { value: k }, n)));
@@ -1017,7 +1044,7 @@ function drawHome(box, r) {
       h('button', { class: 'small-btn', onclick: () => act('api/area-image', { area: a, url: '' }, 'Махната') }, 'Махни')))) : null);
 
   const hotBox = h('section', { class: 'markup-box' });
-  fill(box, banner, promos, hotBox, contacts, areaImgs);
+  fill(box, banner, promos, hotBox, contacts, offices, areaImgs);
   drawHot(hotBox);
 }
 
