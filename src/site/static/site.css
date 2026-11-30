@@ -136,6 +136,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .hot-tab.on { background: var(--red); border-color: var(--red); color: #fff; }
 .hot-tab.on span { color: rgba(255, 255, 255, .85); }
 .tile-eb { position: absolute; left: 10px; bottom: 10px; background: #1d6b37; color: #fff; font-weight: 700; font-size: 12.5px; border-radius: 999px; padding: 3px 10px; }
+.tile-rq { position: absolute; right: 10px; bottom: 10px; background: var(--rq); color: var(--rq-text); font-weight: 700; font-size: 12.5px; border-radius: 999px; padding: 3px 10px; }
 .tile-board { color: var(--muted); font-size: 13px; }
 .tile-price { margin-top: 4px; color: var(--muted); font-size: 13px; }
 .tile-price strong { font-size: 20px; color: var(--price); }
@@ -195,6 +196,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .hrow-btn.prev { left: -20px; }
 .hrow-btn.next { right: -20px; }
 @media (hover: none) { .hrow-btn { display: none; } }
+.hrow-wrap.fits .hrow-btn { display: none; }
 
 .why { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
 .why li { display: grid; gap: 6px; align-content: start; padding: 18px; border-radius: 16px; background: rgba(255, 255, 255, .07); }

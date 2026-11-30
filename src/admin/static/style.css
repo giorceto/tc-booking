@@ -143,6 +143,14 @@ form.login.pw { margin-top: 30px; }
 .h-imgs li { display: grid; gap: 4px; justify-items: start; }
 .h-imgs img { width: 140px; height: 90px; object-fit: cover; border-radius: 6px; }
 
+.hd-title { font-size: 15px; margin: 16px 0 8px; }
+.hd-list { display: grid; gap: 10px; margin-bottom: 12px; max-width: 900px; }
+.hd-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); display: grid; gap: 6px; }
+.hd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hd-hotels { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.hd-hotels li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hd-acts { display: inline-flex; gap: 4px; }
+
 /* промо кодове */
 .promo-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .promo-form input, .promo-form select { width: auto; }

@@ -48,7 +48,7 @@ const log = {
 
 // „Горещи цени“: всяка нощ търсене за няколко летни дати в най-големите курорти (data/hot.json)
 const searchableHotel = (h) => !settings.isHidden(h.area) && engine.activeOps().some((op) => engine.trusted(h.links[op]));
-const hot = new HotDeals({ file: path.join(ROOT, 'data', 'hot.json'), engine, catalog, content, searchable: searchableHotel, log });
+const hot = new HotDeals({ file: path.join(ROOT, 'data', 'hot.json'), engine, catalog, content, settings, searchable: searchableHotel, log });
 
 const users = new Users(path.join(ROOT, 'data', 'users.json'));
 // Нощно обновяване на каталога – в сървъра (един пишещ: админът и обновяването не си презаписват файла)

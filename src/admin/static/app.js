@@ -950,23 +950,80 @@ async function drawHot(box) {
     if (e.message !== '401') fill(box, h('p', { class: 'error' }, e.message));
     return;
   }
-  const act = async (a) => {
+  const act = async (path, body = {}, msg) => {
     try {
-      await api(`api/hot/${a}`, {});
+      await api(`api/hot/${path}`, body);
+      if (msg) toast(msg);
       drawHot(box);
+      return true;
     } catch (e) {
       if (e.message !== '401') toast(e.message, 'bad');
+      return false;
     }
   };
   const errs = Object.entries(r.errors || {});
+  const areas = r.areas.map((a) => AREA_NAMES[a] || a).join(', ');
+  const plusDays = (iso, n) => {
+    const d = new Date(`${iso}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+
+  // датите от админа – всяка с хотелите си
+  const dateCard = (d) => {
+    const q = h('input', { placeholder: 'Добави хотел: име или H-номер…', 'aria-label': `Хотел за ${isoToBg(d.date)}` });
+    const res = h('div', { class: 'picker' });
+    q.addEventListener('input', debounce(async () => {
+      const v = q.value.trim();
+      if (v.length < 2) return fill(res);
+      try {
+        const c = await api(`api/catalog?q=${encodeURIComponent(v)}`);
+        fill(res, c.hotels.length ? c.hotels.slice(0, 8).map((x) => h('button', { type: 'button', class: 'pick', onclick: () => act(`dates/${d.id}/hotels`, { hotelId: x.id, action: 'add' }) },
+          h('strong', null, x.name), ` · ${x.id} · ${AREA_NAMES[x.area] || x.area}`)) : h('span', { class: 'muted small' }, 'Няма такъв хотел.'));
+      } catch (e) {
+        if (e.message !== '401') toast(e.message, 'bad');
+      }
+    }, 300));
+    return h('article', { class: 'hd-card' },
+      h('div', { class: 'hd-head' },
+        h('strong', null, `${isoToBg(d.date)} – ${isoToBg(plusDays(d.date, d.nights))}`),
+        h('span', { class: 'muted' }, ` · ${d.nights} нощ. · ${d.adults} възр.`),
+        d.label ? h('span', { class: 'badge s-pending' }, d.label) : null,
+        h('span', { class: 'spacer' }),
+        h('button', { class: 'small-btn danger', onclick: () => confirm(`Да изтрия ли датата ${isoToBg(d.date)}?`) && act(`dates/${d.id}/delete`, {}, 'Датата е изтрита') }, 'Изтрий датата')),
+      d.hotels.length
+        ? h('ol', { class: 'hd-hotels' }, d.hotels.map((x, i) => h('li', null,
+          h('span', null, h('strong', null, x.name), h('span', { class: 'muted small' }, ` · ${x.id} · ${AREA_NAMES[x.area] || x.area}`)),
+          h('span', { class: 'hd-acts' },
+            h('button', { class: 'small-btn', disabled: i === 0, 'aria-label': 'По-нагоре', onclick: () => act(`dates/${d.id}/hotels`, { hotelId: x.id, action: 'up' }) }, '↑'),
+            h('button', { class: 'small-btn', disabled: i === d.hotels.length - 1, 'aria-label': 'По-надолу', onclick: () => act(`dates/${d.id}/hotels`, { hotelId: x.id, action: 'down' }) }, '↓'),
+            h('button', { class: 'small-btn danger', 'aria-label': `Махни ${x.name}`, onclick: () => act(`dates/${d.id}/hotels`, { hotelId: x.id, action: 'delete' }) }, '×')))))
+        : h('p', { class: 'muted small' }, `Хотели: автоматично – най-евтините 4–5* в ${areas}. Или изберете сами:`),
+      q, res);
+  };
+
+  const dIn = h('input', { placeholder: 'настаняване дд.мм.гггг', maxlength: '10', 'aria-label': 'Дата на настаняване', class: 'promo-until' });
+  const nIn = h('input', { type: 'number', min: '1', max: '30', value: '7', 'aria-label': 'Нощувки', class: 'promo-val' });
+  const aIn = h('input', { type: 'number', min: '1', max: '6', value: '2', 'aria-label': 'Възрастни', class: 'promo-val' });
+  const lIn = h('input', { maxlength: '30', placeholder: 'надпис (по желание), напр. Майски празници', 'aria-label': 'Надпис', class: 'promo-note' });
+  const addForm = h('form', { class: 'promo-form', onsubmit: async (e) => {
+    e.preventDefault();
+    if (await act('dates', { date: dIn.value, nights: nIn.value, adults: aIn.value, label: lIn.value }, 'Датата е добавена')) dIn.value = '';
+  } }, dIn, h('label', { class: 'inline' }, nIn, ' нощ.'), h('label', { class: 'inline' }, aIn, ' възр.'), lIn, h('button', { class: 'primary', type: 'submit' }, 'Добави дата'));
+
   fill(box,
     h('h2', { class: 'set-title' }, 'Горещи цени'),
-    h('p', { class: 'muted small' }, `Всяка нощ сървърът търси за ${r.dates.length ? r.dates.map(isoToBg).join(', ') : 'средата на юни, юли, август и септември'} (7 нощувки, 2 възрастни) в ${r.areas.map((a) => AREA_NAMES[a] || a).join(', ')} и показва на началната страница най-евтините 4–5* хотели. При клик клиентът вижда цената на живо.`),
+    h('p', { class: 'muted small' }, 'Всяка нощ сървърът търси цените за датите по-долу и ги показва на началната страница (всяка дата е отделен раздел). При клик клиентът вижда цената на живо.'),
     h('div', { class: 'markup-row' },
       h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: r.enabled, onchange: (e) => act(e.target.checked ? 'on' : 'off') }), ' показвай на сайта'),
       h('button', { class: 'primary', disabled: r.running, onclick: () => act('run') }, r.running ? 'Търси…' : 'Обнови сега'),
       h('span', { class: 'muted small' }, r.running && r.progress ? `${r.progress.now} (${r.progress.done + 1} от ${r.progress.total})` : r.at ? `Последно: ${when(r.at)}, ${r.items} хотела, ${Math.round(r.ms / 60000) || '<1'} мин` : 'Още не е търсено')),
-    errs.length ? h('p', { class: 'error small' }, `Неуспешни: ${errs.map(([k, v]) => `${k} – ${v}`).join('; ')}`) : null);
+    errs.length ? h('p', { class: 'error small' }, `Неуспешни: ${errs.map(([k, v]) => `${k} – ${v}`).join('; ')}`) : null,
+    h('h3', { class: 'hd-title' }, 'Дати'),
+    r.plan.length ? h('div', { class: 'hd-list' }, r.plan.map(dateCard))
+      : h('p', { class: 'muted small' }, `Няма избрани дати – търси автоматично за ${r.autoDates.map(isoToBg).join(', ')} (7 нощувки, 2 възрастни), най-евтините 4–5* в ${areas}.`),
+    addForm,
+    h('p', { class: 'muted small' }, 'Промените влизат при следващото търсене (всяка нощ) – или натиснете „Обнови сега“. Минала дата не се показва; когато всички избрани дати минат, търси пак автоматично.'));
   if (r.running) hotTimer = setTimeout(() => document.body.contains(box) && drawHot(box), 5000);
 }
 
