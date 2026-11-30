@@ -252,7 +252,7 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
 
   // Снимки и описание на хотел (от нашия сайт). Без съдържание – само името.
   function hotelInfo({ match }) {
-    const h = catalog.get(match[1]);
+    const h = catalog.get(catalog.resolve ? catalog.resolve(match[1]) : match[1]);
     if (!h || hiddenArea(h.area)) throw new HttpError(404, 'Няма такъв хотел');
     const c = content && content.full(h.id);
     const g = geo && geo.get(h.id);
@@ -274,7 +274,9 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
 
   // ---------- търсене ----------
   async function search({ req, res, query }) {
-    const { area, hotel, params } = parseSearch(query);
+    const { area, params } = parseSearch(query);
+    let { hotel } = parseSearch(query);
+    if (hotel && catalog.resolve) hotel = catalog.resolve(hotel); // слят дубликат – към оставения хотел
     if (hotel && (!catalog.get(hotel) || hiddenArea(catalog.get(hotel).area))) throw new HttpError(404, 'Няма такъв хотел');
     // скрит курорт – и без заявки към операторите
     if (area && hiddenArea(normArea(area))) throw new HttpError(404, 'Няма такъв курорт');

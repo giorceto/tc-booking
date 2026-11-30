@@ -47,6 +47,7 @@ function createSeo({ catalog, content = null, geo = null, searchable, template, 
   const base = publicUrl.replace(/\/+$/, '');
   const abs = (p) => (base ? `${base}/${p}` : '');
   const cache = new Map(); // ключ -> { at, page }
+  const resolve = (id) => (catalog.resolve ? catalog.resolve(id) : id);
 
   // Курортите, които се показват: [{ area, hotels: [h…] }] по броя хотели
   function areaList() {
@@ -238,6 +239,12 @@ function createSeo({ catalog, content = null, geo = null, searchable, template, 
     if (p === '/') {
       // ?hotel=H… – същото като страницата на хотела (споделени адреси от сайта)
       const q = url.searchParams.get('hotel');
+      // слят дубликат – адресът с новия номер (site.js чете номера от адреса)
+      if (q && /^H\d+$/.test(q) && resolve(q) !== q) {
+        const qs = new URLSearchParams(url.search);
+        qs.set('hotel', resolve(q));
+        return { status: 301, location: `?${qs}` };
+      }
       const h = q && /^H\d+$/.test(q) ? catalog.get(q) : null;
       if (h && searchable(h)) return cached(`/?hotel=${h.id}`, () => hotel(h, 0));
       return cached('/', home);
@@ -249,7 +256,7 @@ function createSeo({ catalog, content = null, geo = null, searchable, template, 
     }
     m = p.match(/^\/hotel\/([a-z0-9-]{0,90}?)-?(h\d+)\/?$/);
     if (m) {
-      const h = catalog.get(m[2].toUpperCase());
+      const h = catalog.get(resolve(m[2].toUpperCase())); // слят дубликат – към оставения хотел (301 по-долу)
       if (!h || !searchable(h)) return notFound(2, 'Няма такъв хотел');
       const slug = hotelSlug(h);
       // старо или сгрешено име в адреса – към правилния (името на хотела може да се смени)

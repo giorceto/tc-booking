@@ -61,6 +61,8 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     ['POST', /^\/admin\/api\/content\/(\d+)\/(confirm|unlink|link)$/, contentAction],
     ['GET', /^\/admin\/api\/catalog$/, catalogSearch],
     ['GET', /^\/admin\/api\/catalog\/review$/, catalogReview],
+    ['GET', /^\/admin\/api\/catalog\/duplicates$/, dupList],
+    ['POST', /^\/admin\/api\/catalog\/duplicates\/(merge|ignore)$/, dupAction],
     ['GET', /^\/admin\/api\/rooms$/, roomsList],
     ['POST', /^\/admin\/api\/rooms\/(H\d+)\/(map|name|reviewed)$/, roomsAction],
     ['GET', /^\/admin\/api\/areas$/, areaList],
@@ -693,6 +695,44 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     if (q.length >= 2) list = /^H\d+$/i.test(q) ? [catalog.get(q.toUpperCase())].filter(Boolean) : catalog.search(q, 30);
     else list = [...pending].sort((a, b) => a.area.localeCompare(b.area) || a.name.localeCompare(b.name));
     return { counts, total: list.length, items: list.slice(0, 150).map(reviewItem) };
+  }
+
+  // ---------- каталог: възможни дубликати (един хотел два пъти – операторите пишат името различно) ----------
+  function dupList() {
+    needCatalog();
+    const item = (h) => {
+      const s = content && content.summary(h.id);
+      return { id: h.id, name: h.name, area: h.area, stars: h.stars || null, thumb: s ? s.thumb : null, content: Boolean(s), ops: Object.entries(h.links).map(([op, l]) => ({ op, opName: opNames[op] || op, name: l.name, state: l.state })) };
+    };
+    const items = catalog.duplicates().map((g) => {
+      const list = g.map(item);
+      // основният: със снимки на сайта, после с повече оператори, после по-старият
+      const target = [...list].sort((a, b) => b.content - a.content || b.ops.length - a.ops.length || Number(a.id.slice(1)) - Number(b.id.slice(1)))[0].id;
+      const seen = new Map();
+      for (const x of list) for (const o of x.ops) seen.set(o.op, (seen.get(o.op) || 0) + 1);
+      return { hotels: list, target, shared: [...seen].filter(([, n]) => n > 1).map(([op]) => opNames[op] || op) };
+    });
+    return { total: items.length, items };
+  }
+
+  function dupAction({ match, body, user }) {
+    needCatalog();
+    const b = body || {};
+    if (match[1] === 'ignore') {
+      bad(() => catalog.notDuplicate(String(b.a || '').toUpperCase(), String(b.b || '').toUpperCase()));
+      log.info(`[admin] ${user}: каталог – ${b.a} и ${b.b} не са един хотел`);
+      return dupList();
+    }
+    const from = String(b.from || '').toUpperCase();
+    const into = String(b.into || '').toUpperCase();
+    const h = catalog.get(from);
+    if (!h || !catalog.get(into)) throw new HttpError(400, 'Няма такъв хотел');
+    bad(() => catalog.move(from, Object.keys(h.links), into));
+    if (content) content.match(catalog, { affected: [into] });
+    if (settings) settings.replaceHotel(from, into);
+    if (rooms) rooms.mergeHotel(from, into);
+    log.info(`[admin] ${user}: каталог – слят ${from} в ${into}`);
+    return dupList();
   }
 
   function catalogAction({ match, body, user }) {

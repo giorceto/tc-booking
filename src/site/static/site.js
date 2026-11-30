@@ -1539,8 +1539,10 @@ function hotBand(hot) {
     fill(body, scroller(hot.items.filter((x) => keyOf(x) === sel).map((x) => h('article', { class: 'tile' },
       h('a', { class: 'tile-btn', href: `${x.url}?date=${x.date}&nights=${x.nights}&adults=${x.adults}`, 'aria-label': `${x.name}, от ${money(x.price, x.currency)}`, onclick: spa(() => goDeal(x)) },
         h('span', { class: 'tile-img' }, x.image ? h('img', { src: x.image, alt: '', loading: 'lazy', decoding: 'async' }) : null,
-          x.eb ? h('span', { class: 'tile-eb' }, `ранно записване −${x.eb}%`) : null,
-          x.available === false ? h('span', { class: 'tile-rq' }, 'по запитване') : null,
+          // етикетите в общ ред – на тясна картичка вторият минава отгоре, не се застъпват
+          x.eb || x.available === false ? h('span', { class: 'tile-badges' },
+            x.eb ? h('span', { class: 'tile-eb' }, `ранно записване −${x.eb}%`) : null,
+            x.available === false ? h('span', { class: 'tile-rq' }, 'по запитване') : null) : null,
           x.rating ? h('span', { class: 'tile-score' }, x.rating.toFixed(1)) : null),
         h('span', { class: 'tile-body' },
           h('strong', { class: 'tile-name' }, x.name),

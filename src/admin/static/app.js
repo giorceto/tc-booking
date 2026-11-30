@@ -446,14 +446,78 @@ function renderCatalogView() {
     loadCatalog();
   }, 300) });
   $klist = h('section', { class: 'clist' });
+  const dups = h('section', { class: 'dups' });
   fill($app, header(),
     h('div', { class: 'toolbar' }, $kcount, search, h('span', { class: 'spacer' }), $krefresh),
+    dups,
     h('p', { class: 'muted small hint' },
       'Връзките „за проверка“ НЕ се ползват за цени, докато не ги потвърдите. Ако операторът продава друг хотел – „Премести към…“ (ако хотелът вече е в каталога) или „Отдели в нов хотел“. ',
       'Верижните връзки следват връзката, през която са станали.'),
     $klist);
   loadCatalog();
   loadRefresh();
+  loadDups(dups);
+}
+
+// Възможни дубликати: един хотел два пъти в каталога (операторите пишат името различно – „VON RESORT“ / „VONRESORT“)
+const dupState = { open: false };
+async function loadDups(box, r) {
+  try {
+    r = r || (await api('api/catalog/duplicates'));
+  } catch (e) {
+    if (e.message !== '401') toast(e.message, 'bad');
+    return;
+  }
+  if (!r.total) return fill(box);
+  const act = async (path, body, msg) => {
+    try {
+      const res = await api(`api/catalog/duplicates/${path}`, body);
+      toast(msg);
+      loadDups(box, res);
+      loadCatalog();
+    } catch (e) {
+      if (e.message !== '401') toast(e.message, 'bad');
+    }
+  };
+  const card = (g, gi) => {
+    let target = g.target;
+    const name = `dup-${gi}`;
+    const merge = async () => {
+      const others = g.hotels.filter((x) => x.id !== target);
+      for (const [i, x] of others.entries()) {
+        try {
+          const res = await api('api/catalog/duplicates/merge', { from: x.id, into: target });
+          if (i === others.length - 1) {
+            toast(`Слят в ${target}`);
+            loadDups(box, res);
+            loadCatalog();
+          }
+        } catch (e) {
+          if (e.message !== '401') toast(e.message, 'bad');
+          return;
+        }
+      }
+    };
+    return h('article', { class: 'dup-card' },
+      g.hotels.map((x) => h('label', { class: 'dup-row' },
+        h('input', { type: 'radio', name, checked: x.id === target, onchange: () => (target = x.id) }),
+        x.thumb ? h('img', { class: 'dup-img', src: x.thumb, alt: '' }) : h('span', { class: 'dup-img' }),
+        h('span', null, h('strong', null, x.name), h('span', { class: 'muted small' }, ` · ${x.id}`),
+          h('div', { class: 'small' }, x.ops.map((o) => o.opName).join(', '), ' · ', x.content ? h('span', { class: 'ok-text' }, 'снимки от сайта ✓') : h('span', { class: 'muted' }, 'без снимки'))))),
+      g.shared.length ? h('p', { class: 'warn-text small' }, `И двата са при ${g.shared.join(', ')} – вероятно са различни хотели (или операторът ги има два пъти). Проверете ги в каталога.`) : null,
+      h('div', { class: 'dup-acts' },
+        h('button', { class: 'primary', disabled: g.shared.length > 0, onclick: merge }, 'Слей в избрания'),
+        h('button', { onclick: async () => {
+          for (let i = 0; i < g.hotels.length; i++) for (let j = i + 1; j < g.hotels.length; j++) await api('api/catalog/duplicates/ignore', { a: g.hotels[i].id, b: g.hotels[j].id }).catch(() => {});
+          act('ignore', { a: g.hotels[0].id, b: g.hotels[1].id }, 'Отбелязани като различни');
+        } }, 'Не са същите')));
+  };
+  fill(box,
+    h('div', { class: 'dups-head' },
+      h('strong', null, `Възможни дубликати: ${r.total}`),
+      h('span', { class: 'muted small' }, ' – един хотел два пъти, защото операторите пишат името различно. Сливането събира цените и снимките.'),
+      h('button', { class: 'link', onclick: () => { dupState.open = !dupState.open; loadDups(box, r); } }, dupState.open ? 'Скрий' : 'Покажи')),
+    dupState.open ? h('div', { class: 'dup-list' }, r.items.map(card)) : null);
 }
 
 async function loadCatalog() {

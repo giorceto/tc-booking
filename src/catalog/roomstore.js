@@ -136,6 +136,18 @@ class RoomStore {
     this.save();
   }
 
+  // Слят дубликат в каталога: наблюдаваните стаи и ръчните връзки минават към новия хотел (без да презаписват)
+  mergeHotel(from, into) {
+    const a = this.data.hotels[from];
+    if (!a) return;
+    const b = this.hotel(into, true);
+    b.obs = { ...a.obs, ...b.obs };
+    b.map = { ...a.map, ...b.map };
+    b.names = { ...a.names, ...b.names };
+    delete this.data.hotels[from];
+    this.save();
+  }
+
   setReviewed(hotelId) {
     const hm = this.hotel(hotelId);
     if (!hm) throw new Error('Няма такъв хотел');
