@@ -122,6 +122,13 @@ function initForm() {
     if (CAL.open) closeCal(true);
     if (!$('pax').hidden) closePax(true);
   });
+  $('cal').addEventListener('keydown', calKey);
+  // с Tab извън календара/гостите – затварят се (relatedTarget е null при прерисуване – тогава не)
+  const closeOnLeave = (seg, isOpen, close) => seg.addEventListener('focusout', (e) => {
+    if (isOpen() && e.relatedTarget && !seg.contains(e.relatedTarget)) close();
+  });
+  closeOnLeave(document.querySelector('.seg.dates'), () => CAL.open, () => closeCal());
+  closeOnLeave(document.querySelector('.seg.pax'), () => !$('pax').hidden, () => closePax());
   renderDatesText();
   renderPaxText();
   renderPromo();
@@ -173,7 +180,7 @@ function placePop(pop) {
 // ---------- календар: от – до, дд.мм.гггг ----------
 const MONTHS = ['Януари', 'Февруари', 'Март', 'Април', 'Май', 'Юни', 'Юли', 'Август', 'Септември', 'Октомври', 'Ноември', 'Декември'];
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
-const CAL = { open: false, y: 0, m: 0 };
+const CAL = { open: false, y: 0, m: 0, focus: null }; // focus – денят, на който е Tab (стрелките го местят)
 const isoOf = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
 function renderDatesText() {
@@ -196,10 +203,45 @@ function openCal() {
   CAL.open = true;
   $('cal').hidden = false;
   $('dates-btn').setAttribute('aria-expanded', 'true');
+  CAL.focus = S.checkIn && S.checkIn >= today() ? S.checkIn : null;
   renderCal();
   placePop($('cal'));
-  const first = $('cal').querySelector('.day.start') || $('cal').querySelector('.day:not([disabled])');
+  const first = $('cal').querySelector('.day[tabindex="0"]');
   if (first) first.focus();
+}
+
+// Календарът с клавиатура: ← → ден, ↑ ↓ седмица, PageUp/PageDown месец, Home/End – начало/край на седмицата
+function calKey(e) {
+  const b = e.target.closest && e.target.closest('.day');
+  if (!b) return;
+  const d = b.dataset.date;
+  const dow = (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -dow, End: 6 - dow }[e.key];
+  let nd = null;
+  if (step != null) nd = addDays(d, step);
+  else if (e.key === 'PageUp' || e.key === 'PageDown') {
+    const x = new Date(`${d}T00:00:00Z`);
+    x.setUTCMonth(x.getUTCMonth() + (e.key === 'PageUp' ? -1 : 1));
+    nd = x.toISOString().slice(0, 10);
+  }
+  if (!nd) return;
+  e.preventDefault();
+  if (nd < today()) nd = today();
+  CAL.focus = nd;
+  // денят не е в показаните месеци – показваме неговия месец
+  if (!$('cal').querySelector(`.day[data-date="${nd}"]`)) {
+    CAL.y = Number(nd.slice(0, 4));
+    CAL.m = Number(nd.slice(5, 7)) - 1;
+  }
+  renderCal();
+  const nb = $('cal').querySelector(`.day[data-date="${nd}"]`);
+  if (nb && !nb.disabled) nb.focus();
+  else if (nb) {
+    // извън разрешените (след 30 нощувки) – остава на предния
+    CAL.focus = d;
+    renderCal();
+    $('cal').querySelector(`.day[data-date="${d}"]`)?.focus();
+  }
 }
 
 function closeCal(focusBack) {
@@ -244,7 +286,7 @@ function renderCal() {
       if (S.checkIn && S.checkOut && id > S.checkIn && id < S.checkOut) cls.push('in');
       const off = id < t || id > limit || (pickingOut && id === S.checkIn);
       cells.push(h('button', {
-        type: 'button', class: cls.join(' '), 'data-date': id, disabled: off && id !== S.checkIn,
+        type: 'button', class: cls.join(' '), 'data-date': id, disabled: off && id !== S.checkIn, tabindex: '-1',
         'aria-label': `${d} ${MONTHS[m].toLowerCase()} ${y}`, 'aria-pressed': String(id === S.checkIn || id === S.checkOut),
         onclick: () => pickDay(id),
         onmouseenter: () => hoverDay(id),
@@ -261,11 +303,15 @@ function renderCal() {
     h('div', { class: 'cal-head' },
       h('button', { type: 'button', class: 'nav', 'aria-label': 'Предишен месец', onclick: () => shiftMonth(-1) }, '‹'),
       h('button', { type: 'button', class: 'nav', 'aria-label': 'Следващ месец', onclick: () => shiftMonth(1) }, '›')),
-    h('div', { class: 'months' }, grids),
+    h('div', { class: 'months', role: 'group', 'aria-label': 'Дни – със стрелките' }, grids),
     h('div', { class: 'cal-foot' },
       h('span', { class: 'hint' }, hint),
       S.checkIn ? h('button', { type: 'button', class: 'link', onclick: () => { S.checkIn = S.checkOut = null; renderDatesText(); renderCal(); } }, 'Изчисти') : null,
       h('button', { type: 'button', class: 'primary small', disabled: !n, onclick: () => closeCal(true) }, 'Готово')));
+  // само един ден е в реда на Tab (избраният или първият свободен); до другите – със стрелките
+  const days = [...$('cal').querySelectorAll('.day:not([disabled])')];
+  const cur = days.find((x) => x.dataset.date === CAL.focus) || days.find((x) => x.classList.contains('start')) || days[0];
+  if (cur) cur.tabIndex = 0;
 }
 
 // преглед на периода, докато се избира напускането
@@ -281,6 +327,7 @@ function pickDay(id) {
   } else S.checkOut = id;
   $('form-error').textContent = '';
   renderDatesText();
+  CAL.focus = id;
   renderCal();
   const again = $('cal').querySelector(`.day[data-date="${id}"]`);
   if (again) again.focus();
@@ -619,7 +666,7 @@ function renderSortbar(list) {
   fill($('sortbar'), 
     h('div', { class: 'sb-count', 'aria-live': 'polite' }, list.length === total ? plural(total, 'хотел', 'хотела') : `${list.length} от ${plural(total, 'хотел', 'хотела')}`),
     h('div', { class: 'sb-actions' },
-      h('button', { type: 'button', class: 'sb-btn only-narrow', 'aria-controls': 'filters', onclick: openSide }, 'Филтри', n ? h('span', { class: 'sb-n' }, n) : null),
+      h('button', { type: 'button', class: 'sb-btn only-narrow', 'aria-controls': 'filters', 'aria-expanded': String(document.body.classList.contains('side-open')), onclick: openSide }, 'Филтри', n ? h('span', { class: 'sb-n' }, n) : null),
       TCMap.enabled && list.some(hasGeo) ? h('button', { type: 'button', class: 'sb-btn only-narrow', onclick: () => openMap() }, 'Карта') : null,
       h('label', { class: 'sb-sort' }, h('span', null, 'Подреди по'),
         h('select', { onchange: (e) => { S.sort = e.target.value; S.shown = 20; renderAll(); } }, SORTS.map(([v, l]) => h('option', { value: v, selected: S.sort === v }, l))))));
@@ -627,16 +674,35 @@ function renderSortbar(list) {
 
 // на телефона панелът с филтрите е отделен екран
 function openSide() {
+  S.sideOpener = document.activeElement;
   $('filters').classList.add('open');
   document.body.classList.add('side-open');
+  document.querySelectorAll('.sb-btn[aria-controls="filters"]').forEach((b) => b.setAttribute('aria-expanded', 'true'));
   const first = $('filters').querySelector('input, button');
   if (first) first.focus({ preventScroll: true });
 }
 function closeSide() {
+  const was = document.body.classList.contains('side-open');
   $('filters').classList.remove('open');
   document.body.classList.remove('side-open');
+  document.querySelectorAll('.sb-btn[aria-controls="filters"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  if (!was) return;
+  // обратно на бутона „Филтри“ (ако списъкът е прерисуван – на новия)
+  const back = S.sideOpener && S.sideOpener.isConnected ? S.sideOpener : document.querySelector('.sb-btn[aria-controls="filters"]');
+  S.sideOpener = null;
+  if (back && back.offsetParent) back.focus({ preventScroll: true });
 }
-document.addEventListener('keydown', (e) => e.key === 'Escape' && document.body.classList.contains('side-open') && closeSide());
+document.addEventListener('keydown', (e) => {
+  if (!document.body.classList.contains('side-open')) return;
+  if (e.key === 'Escape') return closeSide();
+  if (e.key !== 'Tab') return;
+  // панелът е на целия екран – Tab не излиза от него
+  const f = [...$('filters').querySelectorAll('button, input, select, a[href]')].filter((x) => !x.disabled && x.offsetParent);
+  if (!f.length) return;
+  const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+});
 // „Още курорти“ в горната лента: затваря се при клик извън него и с Escape
 const closeMore = (keep) => document.querySelectorAll('details.topnav-more[open]').forEach((d) => d !== keep && (d.open = false));
 document.addEventListener('click', (e) => closeMore(e.target.closest && e.target.closest('details.topnav-more')));
@@ -856,7 +922,7 @@ function openMap(only) {
 function hotelCard(x) {
   const opts = x.options.slice(0, 3);
   const open = () => openHotel(x);
-  return h('article', { class: `hotel${x.image ? ' with-photo' : ''}` },
+  return h('article', { class: `hotel${x.image ? ' with-photo' : ''}`, 'data-h': x.hotelId },
     x.image ? h('button', { class: 'photo', type: 'button', 'aria-label': `${x.name} – виж хотела`, onclick: open },
       h('img', { src: x.image, alt: '', loading: 'lazy', decoding: 'async' }),
       x.promotion ? h('span', { class: 'ribbon' }, x.promotion.badge || 'Промоция') : null,
@@ -915,6 +981,7 @@ function openHotelInfo(id, name, { push = true, url = '' } = {}) {
   if (push) history.pushState({ v: 'hotel' }, '', url || `?hotel=${encodeURIComponent(id)}`);
   renderAll();
   window.scrollTo(0, 0);
+  if (push) focusTitle();
 }
 
 // Обратно към началната страница
@@ -952,10 +1019,20 @@ function openHotel(x, { push = true } = {}) {
   if (push) history.pushState({ v: 'hotel' }, '', hotelUrl(x.hotelId));
   renderAll();
   window.scrollTo(0, 0);
+  focusTitle();
+}
+
+// Нова „страница“ без презареждане: фокусът – на заглавието ѝ (иначе остава на изчезналия бутон)
+function focusTitle() {
+  const t = $('hotel').querySelector('h1');
+  if (!t) return;
+  t.tabIndex = -1;
+  t.focus({ preventScroll: true });
 }
 
 // Обратно към списъка – запазения, ако е за същите дати и хора; иначе ново търсене по курорта
 function backToList() {
+  const from = S.hotelId;
   const x = S.results.get(S.hotelId);
   const p = S.params;
   if (!p.date) {
@@ -975,6 +1052,9 @@ function backToList() {
     saveUrl(S.params);
     renderAll();
     window.scrollTo(0, y);
+    // фокусът – на хотела, от който се връщаме
+    const card = document.querySelector(`article.hotel[data-h="${from}"] .hname`);
+    if (card) card.focus({ preventScroll: true });
     return;
   }
   const area = (S.prev && S.prev.params.area) || (x && x.area);
@@ -1062,6 +1142,8 @@ function renderHotelPage() {
     roomsBody.push(h('div', { class: 'rooms' }, groups.map((g) => roomCard(x, g))));
   }
 
+  // снимките идват по-късно и страницата се рисува пак – ако фокусът е на заглавието, остава там
+  const titleFocus = document.activeElement && document.activeElement.tagName === 'H1' && box.contains(document.activeElement);
   fill(box, 
     h('nav', { class: 'crumbs' },
       area ? h('button', { type: 'button', class: 'link back', onclick: () => (S.prev && history.state && history.state.v === 'hotel' ? history.back() : backToList()) }, `← Всички хотели в ${areaName(area)}`) : null),
@@ -1113,6 +1195,7 @@ function renderHotelPage() {
         h('li', null, 'Заявката не е плащане. Проверяваме наличността при хотела и се свързваме с вас до края на работния ден.'),
         h('li', null, 'Стаите „по запитване“ се потвърждават допълнително.'),
         h('li', null, 'Имената на гостите трябва да са както в паспорта.'))));
+  if (titleFocus) focusTitle();
 }
 
 // Удобствата от описанието: първите 8, „Всички удобства“ разгъва
