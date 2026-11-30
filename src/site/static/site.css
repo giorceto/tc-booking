@@ -395,7 +395,7 @@ button.link { background: none; border: 0; color: var(--sea-text); padding: 8px 
 .foot-bottom { display: grid; gap: 6px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 13px; }
 .foot-bottom p { margin: 0; }
 .foot-docs { font-size: 13.5px; }
-.foot-legal, .foot-note { color: rgba(255, 255, 255, .6); }
+.foot-legal { color: rgba(255, 255, 255, .6); }
 @media (max-width: 700px) { .foot-brand { display: grid; gap: 8px; } .foot-contacts { display: grid; } .foot-offices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; } .foot-offices li { display: grid; gap: 0; } }
 .foot-areas { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 13.5px; }
 .foot-areas a { color: rgba(255, 255, 255, .75); text-decoration: none; }

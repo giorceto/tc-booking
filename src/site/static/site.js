@@ -1685,8 +1685,7 @@ function renderFooter() {
       officeList ? h('section', { 'aria-label': 'Офиси' }, officeList) : null),
     h('div', { class: 'foot-bottom' },
       docs.length ? h('p', { class: 'foot-docs' }, sep(docs)) : null,
-      h('p', { class: 'foot-legal' }, sep(legal)),
-      h('p', { class: 'foot-note' }, 'Цените са за целия престой в една стая, с ранно записване.')));
+      h('p', { class: 'foot-legal' }, sep(legal))));
 }
 
 // Голямата снимка: няколко снимки една след друга (без движение, ако човекът е избрал така)
