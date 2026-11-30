@@ -135,8 +135,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .hot-tab span { font-size: 12.5px; color: var(--muted); }
 .hot-tab.on { background: var(--red); border-color: var(--red); color: #fff; }
 .hot-tab.on span { color: rgba(255, 255, 255, .85); }
-.tile-eb { position: absolute; left: 10px; bottom: 10px; background: #1d6b37; color: #fff; font-weight: 700; font-size: 12.5px; border-radius: 999px; padding: 3px 10px; }
-.tile-rq { position: absolute; right: 10px; bottom: 10px; background: var(--rq); color: var(--rq-text); font-weight: 700; font-size: 12.5px; border-radius: 999px; padding: 3px 10px; }
+.tile-badges { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap-reverse; gap: 6px; }
+.tile-eb, .tile-rq { font-weight: 700; font-size: 12.5px; border-radius: 999px; padding: 3px 10px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+.tile-eb { background: #1d6b37; color: #fff; }
+.tile-rq { background: #fff3d6; color: #8a5a00; }
 .tile-board { color: var(--muted); font-size: 13px; }
 .tile-price { margin-top: 4px; color: var(--muted); font-size: 13px; }
 .tile-price strong { font-size: 20px; color: var(--price); }
