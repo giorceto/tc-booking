@@ -136,6 +136,7 @@ class ContentStore {
       reviews: s.reviews,
       amenityKeys: amenitiesOf(s).map((a) => a.key),
       text: (s.sections || []).map((x) => `${x.title}\n${x.text}`).join('\n'),
+      fetchedAt: s.fetchedAt || null,
     };
   }
 

@@ -22,6 +22,7 @@ const { HttpError, sendJson, readJson, clientIp, RateLimit } = require('./http')
 const { normArea } = require('../catalog/normalize');
 const { promoPrice, promoLabel } = require('../promo');
 const { buildHome, promotionFor, isAdultsOnly } = require('../content/home');
+const { createSeo, hotelPath, areaPath } = require('../site/seo');
 
 // Страницата за търсене и резервация: / (busrent.eu/book/), само относителни адреси
 const SITE_DIR = path.join(__dirname, '..', 'site', 'static');
@@ -51,7 +52,7 @@ const originOf = (u) => {
   }
 };
 const siteHeaders = (siteUrl, mapTiles = '') => ({
-  'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:${[siteUrl, mapTiles].map(originOf).filter(Boolean).map((o) => ` ${o}`).join('')}; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`,
+  'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:${[siteUrl, mapTiles].map(originOf).filter(Boolean).map((o) => ` ${o}`).join('')}; base-uri 'self'; form-action 'none'; frame-ancestors 'self'`, // <base> на страниците за Google (src/site/seo.js)
   'Referrer-Policy': 'strict-origin-when-cross-origin',
 });
 
@@ -70,7 +71,7 @@ const LIMITS = {
 // admin – handler за /admin/... (src/admin/routes.js); без него админът не е включен
 // content – снимки и описания от сайта (src/content/store.js); siteUrl – адресът на сайта (за CSP)
 // settings – скрити курорти (src/settings.js): не се показват и не се търсят при операторите
-function createApp({ engine, catalog, bookings, admin, content, settings, geo = null, hot = null, homeTtlMs = 10 * 60000, mapTiles = '', mapAttribution = '', siteUrl = '', heroImage, logoUrl, corsOrigin = '', log = console, streamThrottleMs = 300, heartbeatMs = 15000, limits = {} }) {
+function createApp({ engine, catalog, bookings, admin, content, settings, geo = null, hot = null, publicUrl = '', seoIndex = false, homeTtlMs = 10 * 60000, mapTiles = '', mapAttribution = '', siteUrl = '', heroImage, logoUrl, corsOrigin = '', log = console, streamThrottleMs = 300, heartbeatMs = 15000, limits = {} }) {
   const SITE_HEADERS = siteHeaders(siteUrl, mapTiles);
   const SITE_HERO = heroImage === undefined ? (siteUrl ? `${siteUrl}/img/SNIMKI/home_header_171255752436.jpg` : '') : heroImage;
   const SITE = sitePages(siteUrl, SITE_HERO, logoUrl || './', { tiles: mapTiles, attribution: mapAttribution });
@@ -80,7 +81,7 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
     const g = geo && geo.get(h.hotelId);
     const ch = catalog.get(h.hotelId);
     const promotion = settings && promotionFor(h.hotelId, settings);
-    const out = c || g || promotion ? { ...h, ...(c || {}), ...(g || {}), ...(promotion ? { promotion } : {}) } : { ...h };
+    const out = { ...h, ...(c || {}), ...(g || {}), ...(promotion ? { promotion } : {}), ...(ch ? { url: hotelPath(ch) } : {}) };
     // „Само за възрастни“ и по името (ADULT ONLY, +16) – описанието на сайта често не го казва
     if (ch && isAdultsOnly(ch) && !(out.amenityKeys || []).includes('adults')) out.amenityKeys = [...(out.amenityKeys || []), 'adults'];
     return out;
@@ -106,7 +107,11 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
     return { ...hotel, options, fromPrice: best ? best.price : hotel.fromPrice, fromPriceBefore: best && best.priceBefore ? best.priceBefore : undefined };
   };
   const searchable = (h) => !hiddenArea(h.area) && engine.activeOps().some((op) => engine.trusted(h.links[op]));
-  const publicHotel = (h) => ({ hotelId: h.id, name: h.name, area: h.area, stars: h.stars || null });
+  const publicHotel = (h) => ({ hotelId: h.id, name: h.name, area: h.area, stars: h.stars || null, url: hotelPath(h) });
+  // страниците за Google (src/site/seo.js); при промяна в настройките (скрит курорт…) – наново
+  const seo = createSeo({ catalog, content, geo, searchable, template: SITE['/'].body.toString(), publicUrl, index: seoIndex, heroImage: SITE_HERO });
+  let seoVer = null;
+  const SEO_PATH = /^\/(?:$|sitemap\.xml$|robots\.txt$|kurort\/|hotel\/)/;
 
   const routes = [
     ['GET', /^\/api\/health$/, () => ({ ok: true })],
@@ -126,6 +131,25 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     if (admin && (url.pathname === '/admin' || url.pathname.startsWith('/admin/'))) return admin(req, res, url);
+    if ((req.method === 'GET' || req.method === 'HEAD') && SEO_PATH.test(url.pathname)) {
+      const ver = settings ? settings.version || 0 : 0;
+      if (ver !== seoVer) {
+        seo.clear();
+        seoVer = ver;
+      }
+      const r = seo.handle(url);
+      if (r && r.location) {
+        res.writeHead(301, { Location: r.location }).end();
+        return;
+      }
+      if (r) {
+        const body = Buffer.from(r.html != null ? r.html : r.body);
+        const noindex = r.html != null ? /noindex/.test(r.robots || '') : false;
+        res.writeHead(r.status, { 'Content-Type': r.type || 'text/html; charset=utf-8', 'Content-Length': body.length, ...SITE_HEADERS, ...(noindex ? { 'X-Robots-Tag': 'noindex' } : {}) });
+        res.end(req.method === 'HEAD' ? undefined : body);
+        return;
+      }
+    }
     const page = SITE[url.pathname];
     if (page && (req.method === 'GET' || req.method === 'HEAD')) {
       // страницата за търсене (src/site/static) – за клиенти, без нищо от доставчиците

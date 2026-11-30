@@ -3,6 +3,7 @@
 // снимки на нашия сайт. Нищо от доставчиците (кодове, цени) не излиза.
 const { parseStars } = require('../catalog/normalize');
 const { promotionLive } = require('../promotions');
+const { hotelPath, areaPath } = require('../site/seo');
 
 // Колекциите: по удобствата от описанията на сайта (src/content/amenities.js) и по изхранването
 const COLLECTIONS = [
@@ -88,6 +89,7 @@ function buildHome({ catalog, content, settings, searchable, hotelsOf = () => []
 
   const card = (x) => ({
     hotelId: x.h.id,
+    url: hotelPath(x.h),
     name: x.h.name,
     area: x.h.area,
     stars: starsOf(x.h),
@@ -113,14 +115,14 @@ function buildHome({ catalog, content, settings, searchable, hotelsOf = () => []
     .filter(([, n]) => n >= 5)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 12)
-    .map(([area, hotels]) => ({ area, hotels, image: settings.areaImage(area) || (bestIn.get(area) ? bestIn.get(area).s.big : null) }));
+    .map(([area, hotels]) => ({ area, hotels, url: areaPath(area), image: settings.areaImage(area) || (bestIn.get(area) ? bestIn.get(area).s.big : null) }));
 
   // „Популярни хотели“ – избрани и подредени от админа (Настройки → Популярни хотели)
   const byId = new Map(items.map((x) => [x.h.id, x]));
   const popular = (settings.popular ? settings.popular() : [])
     .map((p) => catalog.get(p.hotelId))
     .filter((h) => h && searchable(h))
-    .map((h) => (byId.has(h.id) ? card(byId.get(h.id)) : { hotelId: h.id, name: h.name, area: h.area, stars: starsOf(h), image: null, thumb: null, rating: null, reviews: 0, tags: [] }));
+    .map((h) => (byId.has(h.id) ? card(byId.get(h.id)) : { hotelId: h.id, url: hotelPath(h), name: h.name, area: h.area, stars: starsOf(h), image: null, thumb: null, rating: null, reviews: 0, tags: [] }));
 
   const used = new Set([...hero.map((x) => x.hotelId).filter(Boolean), ...popular.map((x) => x.hotelId)]);
   const collections = COLLECTIONS.map((c) => ({ key: c.key, title: c.title, sub: c.sub, hotels: pick(items.filter(c.test), 12, 3, used).map(card) })).filter((c) => c.hotels.length >= 4);
@@ -132,7 +134,7 @@ function buildHome({ catalog, content, settings, searchable, hotelsOf = () => []
       const h = catalog.get(p.hotelId);
       if (!h || !searchable(h)) return null;
       const s = content ? content.summary(h.id) : null;
-      return { id: p.id, hotelId: h.id, name: h.name, area: h.area, stars: starsOf(h), image: p.image || (s && s.big) || null, title: p.title, badge: p.badge, text: p.text, code: p.code || '', until: p.until || null };
+      return { id: p.id, hotelId: h.id, url: hotelPath(h), name: h.name, area: h.area, stars: starsOf(h), image: p.image || (s && s.big) || null, title: p.title, badge: p.badge, text: p.text, code: p.code || '', until: p.until || null };
     })
     .filter(Boolean);
 

@@ -6,6 +6,7 @@
 // Търсенията са едно след друго (лимитът на Summer Tour е общ с TC Prices).
 const fs = require('fs');
 const path = require('path');
+const { hotelPath } = require('../site/seo');
 
 const MONTHS = [6, 7, 8, 9];
 const NIGHTS = 7;
@@ -74,7 +75,7 @@ class HotDeals {
       const ch = this.catalog.get(h.hotelId);
       if (!ch || !this.searchable(ch)) continue;
       out.push({
-        hotelId: h.hotelId, name: h.name, area: h.area, stars: h.stars, image: s.big, thumb: s.thumb, rating: s.rating || null, reviews: s.reviews || 0,
+        hotelId: h.hotelId, url: hotelPath(ch), name: h.name, area: h.area, stars: h.stars, image: s.big, thumb: s.thumb, rating: s.rating || null, reviews: s.reviews || 0,
         date: params.date, nights: params.nights, adults: params.adults,
         price: best.price, currency: best.currency, eb: best.eb || 0, room: best.room, boardLabel: best.boardLabel,
       });

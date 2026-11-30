@@ -4,6 +4,8 @@
 
 // ---------- помощни ----------
 const $ = (id) => document.getElementById(id);
+// страницата, отворена от сървъра: home | area (data-area) | hotel (data-hotel) | notfound – src/site/seo.js
+const PAGE = document.body.dataset;
 // replaceChildren(null) пише „null“ в страницата – празните се махат
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
 function h(tag, attrs, ...kids) {
@@ -578,6 +580,7 @@ function renderAll() {
   document.body.classList.toggle('view-hotel', S.view === 'hotel');
   $('hotel').hidden = S.view !== 'hotel';
   $('home').hidden = true;
+  if ($('seo')) $('seo').hidden = true;
   renderBanner();
   if (S.view === 'hotel') return renderHotelPage();
   const list = visibleHotels();
@@ -899,13 +902,13 @@ function hotelUrl(id) {
 }
 
 // Страницата на хотела без дати (от началната страница, от връзка ?hotel=H): снимки, описание, карта и „Изберете дати“
-function openHotelInfo(id, name, { push = true } = {}) {
+function openHotelInfo(id, name, { push = true, url = '' } = {}) {
   if (S.ctrl) S.ctrl.abort();
   Object.assign(S, { params: { hotel: id, date: null, nights: 7, adults: S.adults, childAges: S.childAges }, results: new Map(), done: true, incomplete: false, error: '', view: 'hotel', hotelId: id, prev: null, f: newFilters() });
   S.roomSel.clear();
   S.target = { hotel: id, label: name || '' };
   if (name) $('where').value = name;
-  if (push) history.pushState({ v: 'hotel' }, '', `?hotel=${encodeURIComponent(id)}`);
+  if (push) history.pushState({ v: 'hotel' }, '', url || `?hotel=${encodeURIComponent(id)}`);
   renderAll();
   window.scrollTo(0, 0);
 }
@@ -918,6 +921,7 @@ function showHome() {
   $('hotel').hidden = true;
   $('list').hidden = true;
   fill($('status'));
+  if ($('seo')) $('seo').hidden = false;
   renderBanner();
   renderHome();
 }
@@ -954,12 +958,8 @@ function backToList() {
     // страницата е без дати – към началната страница с избран курорт и календара
     const info = infoData.get(S.hotelId);
     const area = (x && x.area) || (info && info.area);
-    showHome();
-    if (area) {
-      pick({ label: areaName(area), value: { area } });
-      history.pushState({}, '', `?area=${encodeURIComponent(area)}`);
-      askDates();
-    } else history.pushState({}, '', './');
+    // страницата на курорта – с всички хотели в него
+    location.assign(area ? `kurort/${area.toLowerCase().replace(/[^a-z0-9]+/g, '-')}/` : './');
     return;
   }
   // запазеният списък – само ако е за същите дати, хора и промо код (иначе цените в него са други)
@@ -1193,11 +1193,12 @@ function saveUrl(p, push = false) {
 
 function loadUrl() {
   const q = new URLSearchParams(location.search);
-  const area = (q.get('area') || '').toUpperCase();
-  const hotel = q.get('hotel') || '';
+  const area = (q.get('area') || (PAGE.page === 'area' ? PAGE.area : '') || '').toUpperCase();
+  const hotel = q.get('hotel') || (PAGE.page === 'hotel' ? PAGE.hotel : '') || '';
+  // „Назад“ до страница без търсене (началната, на курорт, на хотел без дати)
+  if (!q.get('date') && S.params) showHome();
   if (!/^H\d+$/.test(hotel) && !area) {
-    // началната страница (и „Назад“ до нея): без избран хотел/курорт – иначе търсенето тръгва само
-    if (S.params) showHome();
+    // началната страница: без избран хотел/курорт – иначе търсенето тръгва само
     S.target = null;
     $('where').value = '';
   }
@@ -1218,10 +1219,11 @@ function loadUrl() {
   renderDatesText();
   renderPaxText();
   const go = () => {
-    if (S.target && S.checkIn) {
+    // търсене само ако адресът е с дати (иначе „Назад“ до страница без търсене пак ще търси – датите остават избрани)
+    if (S.target && S.checkIn && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
       const r = readForm();
       if (r.params) search(r.params);
-    } else if (S.target && S.target.hotel) openHotelInfo(S.target.hotel, '', { push: false });
+    } else if (S.target && S.target.hotel) openHotelInfo(S.target.hotel, PAGE.hotel === S.target.hotel ? PAGE.name : '', { push: false });
   };
   // промо код от адреса (реклами, бюлетини): първо се проверява, после се търси
   const promo = q.get('promo');
@@ -1444,6 +1446,13 @@ function removePromo() {
 }
 
 // ---------- началната страница (api/home) ----------
+// Връзка, която без JavaScript (и за Google) води към страницата, а с обикновен клик остава в сайта.
+// Ctrl/Cmd/Shift-клик – браузърът я отваря сам (нов раздел).
+const spa = (fn) => (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  fn();
+};
 const HOME = { data: null, slide: 0, timer: null };
 const TAG_LABEL = { adults: 'Само за възрастни', slides: 'Аквапарк', beach: 'Собствен плаж', sea: 'Първа линия', sand: 'Пясъчен плаж', spa: 'СПА', kids: 'Детски клуб', alacarte: 'А ла карт', indoor: 'Закрит басейн' };
 const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1462,13 +1471,13 @@ async function loadHome() {
 }
 
 // Хотел от началната страница: с избрани дати – търсене направо; без дати – страницата му с „Изберете дати“
-function goHotel(id, name) {
+function goHotel(id, name, url) {
   pick({ label: name, value: { hotel: id } });
   if (S.checkIn && S.checkOut) {
     const r = readForm();
     if (r.params) return search(r.params);
   }
-  openHotelInfo(id, name);
+  openHotelInfo(id, name, { url });
 }
 
 function goArea(area) {
@@ -1484,10 +1493,10 @@ const starStr = (n) => (n ? h('span', { class: 'stars', 'aria-label': `${n} зв
 function promoCard(p) {
   const open = async () => {
     if (p.code && (!S.promo || S.promo.code !== p.code)) await applyPromo(p.code, { search: false });
-    goHotel(p.hotelId, p.name);
+    goHotel(p.hotelId, p.name, p.url);
   };
   return h('article', { class: 'pcard' },
-    h('button', { type: 'button', class: 'pcard-img', 'aria-label': `${p.title} – ${p.name}`, onclick: open },
+    h('a', { class: 'pcard-img', href: p.url, 'aria-label': `${p.title} – ${p.name}`, onclick: spa(open) },
       p.image ? h('img', { src: p.image, alt: '', loading: 'lazy' }) : null,
       p.badge ? h('span', { class: 'ribbon' }, p.badge) : null),
     h('div', { class: 'pcard-body' },
@@ -1497,7 +1506,7 @@ function promoCard(p) {
       h('div', { class: 'pcard-foot' },
         p.code ? h('span', { class: 'code-chip', title: 'Промо код' }, p.code, p.label ? ` ${p.label}` : '') : null,
         p.until ? h('span', { class: 'muted small' }, `до ${day(p.until)}`) : null,
-        h('button', { type: 'button', class: 'primary small', onclick: open }, 'Виж хотела'))));
+        h('a', { class: 'btn-primary small', href: p.url, onclick: spa(open) }, 'Виж хотела'))));
 }
 
 // „Горещи цени“: най-евтините хотели за няколко летни дати (търсени през нощта); клик – търсене на живо с тези дати
@@ -1522,7 +1531,7 @@ function hotBand(hot) {
       type: 'button', role: 'tab', class: `hot-tab${d.date === sel ? ' on' : ''}`, 'aria-selected': String(d.date === sel), onclick: () => draw(d.date),
     }, h('strong', null, MONTHS[Number(d.date.slice(5, 7)) - 1]), h('span', null, `${day(d.date).slice(0, 5)} – ${day(addDays(d.date, d.nights)).slice(0, 5)}`))));
     fill(body, scroller(hot.items.filter((x) => x.date === sel).map((x) => h('article', { class: 'tile' },
-      h('button', { type: 'button', class: 'tile-btn', 'aria-label': `${x.name}, от ${money(x.price, x.currency)}`, onclick: () => goDeal(x) },
+      h('a', { class: 'tile-btn', href: `${x.url}?date=${x.date}&nights=${x.nights}&adults=${x.adults}`, 'aria-label': `${x.name}, от ${money(x.price, x.currency)}`, onclick: spa(() => goDeal(x)) },
         h('span', { class: 'tile-img' }, x.image ? h('img', { src: x.image, alt: '', loading: 'lazy', decoding: 'async' }) : null,
           x.eb ? h('span', { class: 'tile-eb' }, `ранно записване −${x.eb}%`) : null,
           x.rating ? h('span', { class: 'tile-score' }, x.rating.toFixed(1)) : null),
@@ -1543,7 +1552,7 @@ function hotBand(hot) {
 
 function hotelTile(x) {
   return h('article', { class: 'tile' },
-    h('button', { type: 'button', class: 'tile-btn', onclick: () => goHotel(x.hotelId, x.name) },
+    h('a', { class: 'tile-btn', href: x.url, onclick: spa(() => goHotel(x.hotelId, x.name, x.url)) },
       h('span', { class: 'tile-img' }, x.image ? h('img', { src: x.image, alt: '', loading: 'lazy', decoding: 'async' }) : null,
         x.rating ? h('span', { class: 'tile-score' }, x.rating.toFixed(1)) : null),
       h('span', { class: 'tile-body' },
@@ -1565,7 +1574,7 @@ function scroller(items) {
 function renderHome() {
   const box = $('home');
   const d = HOME.data;
-  box.hidden = Boolean(S.params) || S.view === 'hotel';
+  box.hidden = Boolean(S.params) || S.view === 'hotel' || PAGE.page === 'area';
   if (box.hidden) return;
   const bands = [];
   if (d && d.promos.length) {
@@ -1583,7 +1592,7 @@ function renderHome() {
   if (areas.length) {
     bands.push(h('section', { class: 'band band-areas', 'aria-labelledby': 'h-areas' },
       h('div', { class: 'wrap' }, h('div', { class: 'sec-head' }, h('h2', { id: 'h-areas' }, 'Курорти в Турция'), h('p', null, 'Изберете курорт и вижте свободните хотели с цени в реално време')),
-        h('div', { class: 'area-grid' }, areas.slice(0, 10).map((a, i) => h('button', { type: 'button', class: `area-card${a.image ? '' : ' no-img'}${i < 2 ? ' big' : ''}`, onclick: () => goArea(a.area) },
+        h('div', { class: 'area-grid' }, areas.slice(0, 10).map((a, i) => h('a', { class: `area-card${a.image ? '' : ' no-img'}${i < 2 ? ' big' : ''}`, href: a.url || `kurort/${a.area.toLowerCase()}/`, onclick: spa(() => goArea(a.area)) },
           a.image ? h('img', { src: a.image, alt: '', loading: 'lazy', decoding: 'async' }) : null,
           h('span', { class: 'area-txt' }, h('strong', null, areaName(a.area)), h('span', null, plural(a.hotels, 'хотел', 'хотела')))))))));
   }
