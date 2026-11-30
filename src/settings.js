@@ -7,7 +7,7 @@
 //   promotions  – промоции на началната страница: [{ id, hotelId, title, badge, text, code, until, image, active, createdAt, by }]
 //   contacts    – контактите в долната част на сайта: { phone, viber, whatsapp, email, address, hours, license }
 //                 и фирмените данни: { company, eik, seat, emergency, termsUrl, privacyUrl, cookiesUrl, contactsUrl } –
-//                 под сайта и до бутона за резервация. Докато не са записани от админа – LEGAL_DEFAULTS (от tours-club.com)
+//                 в долната част на сайта. Докато не са записани от админа – LEGAL_DEFAULTS (от tours-club.com)
 //   offices     – офисите в долната част на сайта: [{ name, city, address, phones, email, hours }]; без запис – OFFICE_DEFAULTS
 //   banner      – лентата под търсачката: { text, code, active }
 //   areaImages  – снимка на курорт на началната страница: { SIDE: 'https://www.tours-club.com/…' }

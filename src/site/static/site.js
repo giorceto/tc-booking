@@ -1312,21 +1312,8 @@ function bookingForm(p) {
     guestRows,
     h('label', { class: 'f' }, h('span', null, 'Бележка (по желание)'), h('textarea', { name: 'note', rows: 2, maxlength: 1000 })),
     err,
-    h('div', { class: 'b-actions' }, send, h('small', { class: 'muted' }, 'Заявката не е плащане. Ще се свържем с вас за потвърждение.')),
-    privacyNote());
+    h('div', { class: 'b-actions' }, send, h('small', { class: 'muted' }, 'Заявката не е плащане. Ще се свържем с вас за потвърждение.')));
   return form;
-}
-
-// До бутона за изпращане: кой получава данните (фирмените данни от админа → Настройки) и връзка към политиката
-function privacyNote() {
-  const c = (HOME.data && HOME.data.contacts) || {};
-  const who = [c.company || 'Tours Club', c.eik ? `ЕИК ${c.eik}` : '', c.license ? `лиценз за туроператор ${c.license}` : ''].filter(Boolean);
-  const link = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener' }, text);
-  return h('p', { class: 'b-privacy' },
-    'Данните от формата получава ', h('strong', null, who[0]), who.length > 1 ? ` (${who.slice(1).join(', ')})` : '',
-    ' като администратор на лични данни – само за обработка на тази резервация. За потвърждението имената на гостите се предават на хотела и на партньорския туроператор в Турция (извън ЕС).',
-    c.privacyUrl ? [' ', link(c.privacyUrl, 'Политика за поверителност')] : null,
-    c.termsUrl ? [c.privacyUrl ? ' · ' : ' ', link(c.termsUrl, 'Общи условия')] : null);
 }
 
 async function submitBooking(e, form, err, send) {
