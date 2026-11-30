@@ -4,12 +4,17 @@
 //   markupPct   – надценка върху нетната цена на оператора, % (по подразбиране 13)
 //   promoCodes  – промо кодове: [{ code, type: 'pct'|'eur', value, until, active, note, createdAt, by }]
 //   popularHotels – „Популярни хотели“ на заглавната страница, в този ред: [{ hotelId, by, addedAt }]
+//   promotions  – промоции на началната страница: [{ id, hotelId, title, badge, text, code, until, image, active, createdAt, by }]
+//   contacts    – контактите в долната част на сайта: { phone, viber, whatsapp, email, address, hours, license }
+//   banner      – лентата под търсачката: { text, code, active }
+//   areaImages  – снимка на курорт на началната страница: { SIDE: 'https://www.tours-club.com/…' }
 const fs = require('fs');
 const path = require('path');
 const { promoValid, normCode } = require('./promo');
 
-const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [] };
+const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {} };
 const MAX_POPULAR = 12;
+const CONTACT_FIELDS = ['phone', 'viber', 'whatsapp', 'email', 'address', 'hours', 'license'];
 
 class Settings {
   constructor(file) {
@@ -24,6 +29,7 @@ class Settings {
   }
 
   save() {
+    this.version = (this.version || 0) + 1; // началната страница (api/home) се смята наново
     if (!this.file) return;
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     fs.writeFileSync(this.file + '.tmp', JSON.stringify(this.data, null, 1));
@@ -105,6 +111,88 @@ class Settings {
       [list[i], list[j]] = [list[j], list[i]];
     }
     this.data.popularHotels = list;
+    this.save();
+  }
+
+  // ---------- промоции на началната страница ----------
+  promotions() {
+    return this.data.promotions || [];
+  }
+
+  addPromotion(p, by = '') {
+    const id = `P${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    const rec = { id, ...p, active: p.active !== false, createdAt: new Date().toISOString(), by };
+    this.data.promotions = [rec, ...this.promotions()];
+    this.save();
+    return rec;
+  }
+
+  updatePromotion(id, patch) {
+    const p = this.promotions().find((x) => x.id === id);
+    if (!p) throw new Error('Няма такава промоция');
+    Object.assign(p, patch);
+    this.save();
+    return p;
+  }
+
+  removePromotion(id) {
+    if (!this.promotions().some((x) => x.id === id)) throw new Error('Няма такава промоция');
+    this.data.promotions = this.promotions().filter((x) => x.id !== id);
+    this.save();
+  }
+
+  // една нагоре/надолу в списъка (редът е редът на началната страница)
+  movePromotion(id, dir) {
+    const list = this.promotions();
+    const i = list.findIndex((x) => x.id === id);
+    const j = i + (dir === 'up' ? -1 : 1);
+    if (i < 0) throw new Error('Няма такава промоция');
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    this.save();
+  }
+
+  // ---------- контакти, лента, снимки на курортите ----------
+  get contacts() {
+    return { ...Object.fromEntries(CONTACT_FIELDS.map((k) => [k, ''])), ...(this.data.contacts || {}) };
+  }
+
+  setContacts(c) {
+    const out = {};
+    for (const k of CONTACT_FIELDS) out[k] = String((c && c[k]) || '').replace(/\s+/g, ' ').trim().slice(0, k === 'address' ? 200 : 100);
+    if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email)) throw new Error('Невалиден имейл');
+    for (const k of ['phone', 'viber', 'whatsapp']) if (out[k] && !/^\+?[\d\s()-]{6,20}$/.test(out[k])) throw new Error('Телефонът: цифри, интервали, +, -');
+    this.data.contacts = out;
+    this.save();
+    return out;
+  }
+
+  get banner() {
+    return { text: '', code: '', active: false, ...(this.data.banner || {}) };
+  }
+
+  setBanner(b) {
+    const text = String((b && b.text) || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    const code = String((b && b.code) || '').trim().toUpperCase().slice(0, 20);
+    if (code && !this.findPromo(code)) throw new Error(`Промо код ${code} не важи – добавете го първо в „Промо кодове“`);
+    if (b && b.active && !text) throw new Error('Напишете текст на лентата');
+    this.data.banner = { text, code, active: Boolean(b && b.active) };
+    this.save();
+    return this.data.banner;
+  }
+
+  areaImage(area) {
+    return (this.data.areaImages || {})[String(area || '').toUpperCase()] || '';
+  }
+
+  setAreaImage(area, url, siteUrl = '') {
+    const a = String(area || '').trim().toUpperCase();
+    const u = String(url || '').trim();
+    if (!a) throw new Error('Няма курорт');
+    if (u && !(siteUrl && u.startsWith(`${siteUrl}/`))) throw new Error(`Снимката трябва да е от ${siteUrl || 'нашия сайт'}`);
+    this.data.areaImages = { ...(this.data.areaImages || {}) };
+    if (u) this.data.areaImages[a] = u;
+    else delete this.data.areaImages[a];
     this.save();
   }
 

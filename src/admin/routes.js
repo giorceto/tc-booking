@@ -12,6 +12,8 @@
 //   POST /admin/api/users { name, password, role }        нов потребител (само администратор)
 //   POST /admin/api/users/:name/password|role|delete     (само администратор)
 //   POST /admin/api/password { current, password }       собствената парола (всеки)
+//   GET  /admin/api/home                      промоции, лента, контакти, снимки на курортите (началната страница)
+//   POST /admin/api/promotions, /promotions/:id/on|off|delete|up|down, /banner, /contacts, /area-image
 //
 // Страницата ползва само относителни адреси – работи и зад Caddy с handle_path (напр. /booking/admin/).
 const fs = require('fs');
@@ -21,6 +23,7 @@ const { Sessions, LoginGuard, ROLES } = require('../auth');
 const { NEXT, STATUSES } = require('../bookings/store');
 const { toLatin } = require('./translit');
 const { parsePromo, promoLabel, promoValid } = require('../promo');
+const { parsePromotion, promotionLive } = require('../promotions');
 
 const COOKIE = 'tcb_sid';
 const STATIC_DIR = path.join(__dirname, 'static');
@@ -63,6 +66,13 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     ['GET', /^\/admin\/api\/promos$/, promoList],
     ['POST', /^\/admin\/api\/promos$/, promoAdd],
     ['POST', /^\/admin\/api\/promos\/([^/]{1,60})\/(on|off|delete)$/, promoAction],
+    ['GET', /^\/admin\/api\/home$/, homeSettings],
+    ['POST', /^\/admin\/api\/promotions$/, promotionAdd],
+    ['POST', /^\/admin\/api\/promotions\/(P[a-z0-9]{3,20})\/(on|off|delete|up|down)$/, promotionAction],
+    ['POST', /^\/admin\/api\/banner$/, bannerSet],
+    ['POST', /^\/admin\/api\/contacts$/, contactsSet],
+    ['POST', /^\/admin\/api\/area-image$/, areaImageSet],
+    ['GET', /^\/admin\/api\/hotel-photos\/(H\d+)$/, hotelPhotos],
     ['POST', /^\/admin\/api\/areas\/([A-Z ]{2,40})$/, areaSet],
     ['GET', /^\/admin\/api\/popular$/, popularList],
     ['POST', /^\/admin\/api\/popular$/, popularAdd],
@@ -420,6 +430,84 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     for (const h of catalog.data.hotels) if (h.area) count.set(h.area, (count.get(h.area) || 0) + 1);
     const list = [...count].filter(([area, n]) => n >= 3 || settings.isHidden(area)).map(([area, hotels]) => ({ area, hotels, hidden: settings.isHidden(area) }));
     return { areas: list.sort((x, y) => y.hotels - x.hotels), markupPct: settings.markupPct };
+  }
+
+  // ---------- началната страница: промоции, лента, контакти, снимки на курортите ----------
+  const needSettings = () => {
+    if (!settings || !catalog) throw new HttpError(404, 'Няма настройки');
+  };
+  const bad = (fn) => {
+    try {
+      return fn();
+    } catch (e) {
+      throw new HttpError(400, e.message);
+    }
+  };
+
+  function homeSettings() {
+    needSettings();
+    const thumbOf = (id) => {
+      const c = content && content.summary(id);
+      return c ? c.thumb : null;
+    };
+    return {
+      promotions: settings.promotions().map((p) => {
+        const h = catalog.get(p.hotelId);
+        return { ...p, name: h ? h.name : '(изтрит хотел)', area: h ? h.area : '', thumb: p.image || thumbOf(p.hotelId), live: promotionLive(p, settings) };
+      }),
+      banner: settings.banner,
+      contacts: settings.contacts,
+      areaImages: settings.data.areaImages || {},
+      siteUrl,
+    };
+  }
+
+  function promotionAdd({ body, user }) {
+    needSettings();
+    const p = bad(() => parsePromotion(body, { catalog, settings, siteUrl }));
+    const rec = settings.addPromotion(p, user);
+    log.info(`[admin] ${user}: нова промоция ${rec.id} ${p.hotelId} „${p.title}“${p.code ? ` (код ${p.code})` : ''}`);
+    return homeSettings();
+  }
+
+  function promotionAction({ match, user }) {
+    needSettings();
+    const [, id, action] = match;
+    bad(() => {
+      if (action === 'delete') settings.removePromotion(id);
+      else if (action === 'up' || action === 'down') settings.movePromotion(id, action);
+      else settings.updatePromotion(id, { active: action === 'on' });
+    });
+    log.info(`[admin] ${user}: промоция ${id} ${action}`);
+    return homeSettings();
+  }
+
+  function bannerSet({ body, user }) {
+    needSettings();
+    const b = bad(() => settings.setBanner(body));
+    log.info(`[admin] ${user}: лента ${b.active ? `„${b.text}“` : 'скрита'}`);
+    return homeSettings();
+  }
+
+  function contactsSet({ body, user }) {
+    needSettings();
+    bad(() => settings.setContacts(body));
+    log.info(`[admin] ${user}: контакти на сайта`);
+    return homeSettings();
+  }
+
+  function areaImageSet({ body, user }) {
+    needSettings();
+    const area = String((body && body.area) || '').toUpperCase();
+    bad(() => settings.setAreaImage(area, body && body.url, siteUrl));
+    log.info(`[admin] ${user}: снимка на курорт ${area}`);
+    return homeSettings();
+  }
+
+  // Снимките на хотела от нашия сайт – за избор на снимка на промоцията
+  function hotelPhotos({ match }) {
+    const c = content && content.full(match[1]);
+    return { photos: c ? c.photos.slice(0, 24) : [] };
   }
 
   // ---------- промо кодове ----------

@@ -57,7 +57,9 @@ src/
   content/
     tcsite.js            чете хотел от нашия сайт: снимки, описание, курорт, оценка
     store.js             data/content.json, връзване с каталога (H<id>), преглед в админа
+    home.js              началната страница: снимки, курорти, колекции, промоции (GET /api/home)
   auth.js                служители: node src/auth.js add <име>
+  promotions.js          промоциите на началната страница (Админ → Начална страница)
   server.js              npm start
   export/
     pricexml.js          договор Summer Tour → XML (формат IRE-SEAMAR)
