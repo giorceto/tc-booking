@@ -2,6 +2,7 @@
 //   /                              началната страница (заглавие, описание, връзки към курортите)
 //   /kurort/side/                  „Хотели в Сиде“: текст и всички хотели в курорта като връзки
 //   /hotel/side-crown-palace-h874/ хотелът: снимки, описание, удобства, schema.org Hotel
+//   /kontakti/, /obshti-usloviya/, /poveritelnost/, /biskvitki/ – страниците от футъра (src/site/legal.js)
 //   /sitemap.xml, /robots.txt
 // Сайтът (site.js) после поема страницата както обикновено. Всички адреси са относителни спрямо <base>,
 // за да работи и зад Caddy с префикс (busrent.eu/book/), и на собствен домейн.
@@ -43,7 +44,7 @@ function snippet(text, max = 155) {
  * @param template    index.html с логото, голямата снимка и картата (sitePages)
  * @param searchable  (h) => може ли хотелът да се търси (курортът не е скрит, има активен оператор)
  */
-function createSeo({ catalog, content = null, geo = null, searchable, template, publicUrl = '', index = false, heroImage = '', cacheMs = 10 * 60000 }) {
+function createSeo({ catalog, content = null, geo = null, legal = null, searchable, template, publicUrl = '', index = false, heroImage = '', cacheMs = 10 * 60000 }) {
   const base = publicUrl.replace(/\/+$/, '');
   const abs = (p) => (base ? `${base}/${p}` : '');
   const cache = new Map(); // ключ -> { at, page }
@@ -199,6 +200,19 @@ function createSeo({ catalog, content = null, geo = null, searchable, template, 
     });
   }
 
+  // ---------- контакти, общи условия, поверителност, бисквитки ----------
+  function legalPage(slug) {
+    const x = legal.page(slug);
+    return page({
+      depth: 1,
+      title: `${x.title} | Tours Club`,
+      description: x.description,
+      canonical: abs(`${slug}/`),
+      seo: `<section id="seo" class="seo-area legal-page"><div class="sec-head"><h1>${esc(x.title)}</h1></div><div class="legal">${x.html}</div></section>`,
+      body: { 'data-page': 'info' },
+    });
+  }
+
   function notFound(depth, msg) {
     const p = page({ depth, title: `${msg} | Tours Club`, description: msg, robots: 'noindex', status: 404,
       seo: `<section id="seo" class="seo-area"><div class="sec-head"><h1>${esc(msg)}</h1><p><a href="./">Към началната страница</a></p></div></section>`,
@@ -210,6 +224,7 @@ function createSeo({ catalog, content = null, geo = null, searchable, template, 
   function sitemap() {
     if (!base) return { status: 404, type: 'text/plain; charset=utf-8', body: 'Няма PUBLIC_URL' };
     const urls = [`<url><loc>${esc(abs(''))}</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`];
+    if (legal) for (const slug of legal.slugs) urls.push(`<url><loc>${esc(abs(`${slug}/`))}</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>`);
     for (const a of areaList()) {
       urls.push(`<url><loc>${esc(abs(areaPath(a.area)))}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`);
       for (const h of a.hotels) {
@@ -248,6 +263,11 @@ function createSeo({ catalog, content = null, geo = null, searchable, template, 
       const h = q && /^H\d+$/.test(q) ? catalog.get(q) : null;
       if (h && searchable(h)) return cached(`/?hotel=${h.id}`, () => hotel(h, 0));
       return cached('/', home);
+    }
+    const lp = legal && p.match(/^\/([a-z-]{4,20})\/?$/);
+    if (lp && legal.slugs.includes(lp[1])) {
+      if (!p.endsWith('/')) return { status: 301, location: `${lp[1]}/${url.search}` };
+      return cached(p, () => legalPage(lp[1]));
     }
     let m = p.match(/^\/kurort\/([a-z0-9-]{2,40})\/?$/);
     if (m) {

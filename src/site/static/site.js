@@ -4,7 +4,7 @@
 
 // ---------- помощни ----------
 const $ = (id) => document.getElementById(id);
-// страницата, отворена от сървъра: home | area (data-area) | hotel (data-hotel) | notfound – src/site/seo.js
+// страницата, отворена от сървъра: home | area (data-area) | hotel (data-hotel) | info (контакти, условия…) | notfound – src/site/seo.js
 const PAGE = document.body.dataset;
 // replaceChildren(null) пише „null“ в страницата – празните се махат
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
@@ -1587,7 +1587,7 @@ function scroller(items) {
 function renderHome() {
   const box = $('home');
   const d = HOME.data;
-  box.hidden = Boolean(S.params) || S.view === 'hotel' || PAGE.page === 'area';
+  box.hidden = Boolean(S.params) || S.view === 'hotel' || PAGE.page === 'area' || PAGE.page === 'info';
   if (box.hidden) return;
   const bands = [];
   if (d && d.promos.length) {
@@ -1644,12 +1644,11 @@ function telHref(x) {
 }
 
 // Долната част (админ → Начална страница): връзка с нас и офисите горе; фирмените данни и документите – на един ред долу.
-// Във футъра – само по един телефон на офис (мобилният); адресите, имейлите, всички телефони и банковите сметки са на страницата „Контакти“ (contactsUrl).
+// Във футъра – само по един телефон на офис (мобилният); адресите, имейлите, всички телефони и банковата сметка са на страницата kontakti/.
 function renderFooter() {
   const d = HOME.data || {};
   const c = d.contacts || {};
   const offices = d.offices || [];
-  const ext = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener' }, text);
   const sep = (list) => list.flatMap((x, i) => (i ? [h('span', { class: 'dot', 'aria-hidden': 'true' }, ' · '), x] : [x]));
   // мобилен: 087…/088…/089… (и +359 8…); ако офисът няма мобилен – първият телефон
   const isMobile = (p) => /^\+3598[789]/.test(telHref(p).slice(4));
@@ -1672,19 +1671,16 @@ function renderFooter() {
   })) : null;
 
   const legal = [c.company ? `© ${new Date().getFullYear()} ${c.company}` : `© ${new Date().getFullYear()} Tours Club`, c.eik ? `ЕИК ${c.eik}` : null, c.license ? `Лиценз за туроператор ${c.license}` : null, c.seat || null].filter(Boolean);
-  const docs = [
-    c.termsUrl ? ext(c.termsUrl, 'Общи условия') : null,
-    c.privacyUrl ? ext(c.privacyUrl, 'Политика за поверителност') : null,
-    c.cookiesUrl ? ext(c.cookiesUrl, 'Бисквитки') : null,
-    c.contactsUrl ? ext(c.contactsUrl, 'Всички контакти') : null,
-  ].filter(Boolean);
+  // страниците на този сайт (src/site/legal.js); адресите – спрямо <base>
+  const docs = [['kontakti/', 'Контакти'], ['obshti-usloviya/', 'Общи условия'], ['poveritelnost/', 'Политика за поверителност'], ['biskvitki/', 'Бисквитки']]
+    .map(([href, text]) => h('a', { href }, text));
 
   fill($('foot').querySelector('.foot-in'),
     h('div', { class: 'foot-grid' },
       h('section', { class: 'foot-brand' }, h('strong', null, 'Tours Club'), quick.length ? h('ul', { class: 'foot-contacts' }, quick) : null),
       officeList ? h('section', { 'aria-label': 'Офиси' }, officeList) : null),
     h('div', { class: 'foot-bottom' },
-      docs.length ? h('p', { class: 'foot-docs' }, sep(docs)) : null,
+      h('p', { class: 'foot-docs' }, sep(docs)),
       h('p', { class: 'foot-legal' }, sep(legal))));
 }
 
