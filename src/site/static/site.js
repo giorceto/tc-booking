@@ -1644,14 +1644,19 @@ function telHref(x) {
 }
 
 // Долната част (админ → Начална страница): връзка с нас и офисите горе; фирмените данни и документите – на един ред долу.
-// Във футъра – само по един телефон на офис; адресите, имейлите, всички телефони и банковите сметки са на страницата „Контакти“ (contactsUrl).
+// Във футъра – само по един телефон на офис (мобилният); адресите, имейлите, всички телефони и банковите сметки са на страницата „Контакти“ (contactsUrl).
 function renderFooter() {
   const d = HOME.data || {};
   const c = d.contacts || {};
   const offices = d.offices || [];
   const ext = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener' }, text);
   const sep = (list) => list.flatMap((x, i) => (i ? [h('span', { class: 'dot', 'aria-hidden': 'true' }, ' · '), x] : [x]));
-  const firstPhone = (list) => String(list || '').split(',').map((x) => x.trim()).find(Boolean);
+  // мобилен: 087…/088…/089… (и +359 8…); ако офисът няма мобилен – първият телефон
+  const isMobile = (p) => /^\+3598[789]/.test(telHref(p).slice(4));
+  const firstPhone = (list) => {
+    const all = String(list || '').split(',').map((x) => x.trim()).filter(Boolean);
+    return all.find(isMobile) || all[0];
+  };
 
   const quick = [
     c.phone ? h('li', null, h('a', { href: telHref(c.phone) }, c.phone)) : null,
@@ -1666,7 +1671,7 @@ function renderFooter() {
     return ph ? h('li', null, h('span', null, o.city || o.name), h('a', { href: telHref(ph) }, ph)) : null;
   })) : null;
 
-  const legal = [c.company ? `© ${new Date().getFullYear()} ${c.company}` : `© ${new Date().getFullYear()} Tours Club`, c.eik ? `ЕИК ${c.eik}` : null, c.license ? `Лиценз за туроператор ${c.license}` : null, c.seat ? `Седалище: ${c.seat}` : null].filter(Boolean);
+  const legal = [c.company ? `© ${new Date().getFullYear()} ${c.company}` : `© ${new Date().getFullYear()} Tours Club`, c.eik ? `ЕИК ${c.eik}` : null, c.license ? `Лиценз за туроператор ${c.license}` : null, c.seat || null].filter(Boolean);
   const docs = [
     c.termsUrl ? ext(c.termsUrl, 'Общи условия') : null,
     c.privacyUrl ? ext(c.privacyUrl, 'Политика за поверителност') : null,
@@ -1681,7 +1686,7 @@ function renderFooter() {
     h('div', { class: 'foot-bottom' },
       docs.length ? h('p', { class: 'foot-docs' }, sep(docs)) : null,
       h('p', { class: 'foot-legal' }, sep(legal)),
-      h('p', { class: 'foot-note' }, 'Цените са за целия престой в една стая, с ранно записване. Заявката не е плащане – ще се свържем с вас за потвърждение.')));
+      h('p', { class: 'foot-note' }, 'Цените са за целия престой в една стая, с ранно записване.')));
 }
 
 // Голямата снимка: няколко снимки една след друга (без движение, ако човекът е избрал така)
