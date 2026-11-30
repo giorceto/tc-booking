@@ -37,7 +37,7 @@ const pax = (adults, kids) => [plural(adults, 'възрастен', 'възра�
 const AREA_BG = {
   ANTALYA: 'Анталия', BELEK: 'Белек', SIDE: 'Сиде', ALANYA: 'Алания', KEMER: 'Кемер', BODRUM: 'Бодрум', MARMARIS: 'Мармарис',
   FETHIYE: 'Фетие', DALAMAN: 'Даламан', KUSADASI: 'Кушадасъ', DIDIM: 'Дидим', CESME: 'Чешме', IZMIR: 'Измир', AYVALIK: 'Айвалък',
-  ISTANBUL: 'Истанбул', KAPADOKYA: 'Кападокия', CANAKKALE: 'Чанаккале', EDREMIT: 'Едремит', SEFERIHISAR: 'Сеферихисар', TEKIRDAG: 'Текирдаг', CORLU: 'Чорлу',
+  ISTANBUL: 'Истанбул', KAPADOKYA: 'Кападокия', CANAKKALE: 'Чанаккале', EDREMIT: 'Едремит', SEFERIHISAR: 'Сеферихисар', TEKIRDAG: 'Текирдаг', CORLU: 'Чорлу', AYDIN: 'Айдън', BALIKESIR: 'Балъкесир',
 };
 const areaName = (a) => AREA_BG[a] || (a ? a.charAt(0) + a.slice(1).toLowerCase() : '');
 
@@ -637,6 +637,10 @@ function closeSide() {
   document.body.classList.remove('side-open');
 }
 document.addEventListener('keydown', (e) => e.key === 'Escape' && document.body.classList.contains('side-open') && closeSide());
+// „Още курорти“ в горната лента: затваря се при клик извън него и с Escape
+const closeMore = (keep) => document.querySelectorAll('details.topnav-more[open]').forEach((d) => d !== keep && (d.open = false));
+document.addEventListener('click', (e) => closeMore(e.target.closest && e.target.closest('details.topnav-more')));
+document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMore(null));
 window.addEventListener('pointerup', () => {
   if (!S.dragging) return;
   S.dragging = false;

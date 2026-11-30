@@ -802,7 +802,7 @@ function renderMeView() {
 }
 
 // ---------- началната страница: лента, промоции, контакти, снимки на курортите ----------
-const AREA_NAMES = { SIDE: 'Сиде', BELEK: 'Белек', ANTALYA: 'Анталия', ALANYA: 'Алания', KEMER: 'Кемер', BODRUM: 'Бодрум', MARMARIS: 'Мармарис', FETHIYE: 'Фетие', KUSADASI: 'Кушадасъ', DIDIM: 'Дидим', CESME: 'Чешме', IZMIR: 'Измир', DALAMAN: 'Даламан', CANAKKALE: 'Чанаккале' };
+const AREA_NAMES = { SIDE: 'Сиде', BELEK: 'Белек', ANTALYA: 'Анталия', ALANYA: 'Алания', KEMER: 'Кемер', BODRUM: 'Бодрум', MARMARIS: 'Мармарис', FETHIYE: 'Фетие', KUSADASI: 'Кушадасъ', DIDIM: 'Дидим', CESME: 'Чешме', IZMIR: 'Измир', DALAMAN: 'Даламан', CANAKKALE: 'Чанаккале', AYDIN: 'Айдън', BALIKESIR: 'Балъкесир' };
 const isoToBg = (d) => (d ? d.split('-').reverse().join('.') : '');
 
 async function renderHomeView() {

@@ -142,3 +142,26 @@ test('с SEO_INDEX и PUBLIC_URL: sitemap.xml и robots.txt; url в API-то', a
   assert.strictEqual(s.hotels[0].url, 'hotel/sea-palace-b-h1/');
   assert.strictEqual(JSON.parse((await get('/api/hotel/H1')).text).url, 'hotel/sea-palace-b-h1/');
 });
+
+test('горната лента: курортите като връзки, отбелязан текущият, скритите ги няма, „Още“ след седмия', async (t) => {
+  const get = await serve(t);
+  const home = (await get('/')).text;
+  assert.ok(home.includes('<nav class="topnav" aria-label="Курорти"><a href="kurort/side/">Сиде</a></nav>'), 'само показваните курорти, без Истанбул');
+  assert.ok((await get('/kurort/side/')).text.includes('<a href="kurort/side/" aria-current="page">Сиде</a>'));
+  assert.ok((await get('/hotel/sea-palace-b-h1/')).text.includes('<a href="kurort/side/" data-cur="">Сиде</a>'), 'на хотела – курортът му е отбелязан');
+
+  // много курорти: първо Анталия, Белек, Сиде…, после по брой хотели; след седмия – „Още курорти“
+  const { createSeo } = require('../src/site/seo');
+  const areas = ['ALANYA', 'SIDE', 'KEMER', 'BODRUM', 'BELEK', 'MARMARIS', 'KUSADASI', 'ANTALYA', 'FETHIYE', 'AYVALIK'];
+  const hotels = areas.flatMap((a, i) => Array.from({ length: 20 - i }, (_, j) => ({ id: `H${i * 100 + j}`, name: `${a} ${j}`, area: a, links: {} })));
+  const seo = createSeo({ catalog: { data: { hotels }, get: () => null }, searchable: () => true, template: '<body data-page=""><!--TOPNAV--><!--BASE--><!--HEAD--><!--SEO--><!--NAV-->' });
+  const html = seo.handle(new URL('http://x/kurort/fethiye/')).html;
+  const nav = html.slice(html.indexOf('<nav class="topnav"'), html.indexOf('</nav>') + 6);
+  const shown = [...nav.replace(/<details.*<\/details>/, '').matchAll(/<a href="kurort\/([a-z-]+)\/"(?! class="m")[^>]*>/g)].map((m) => m[1]);
+  assert.deepStrictEqual(shown, ['antalya', 'belek', 'side', 'alanya', 'kemer', 'bodrum', 'marmaris']);
+  const more = [...nav.slice(nav.indexOf('<details')).matchAll(/kurort\/([a-z-]+)\//g)].map((m) => m[1]);
+  assert.deepStrictEqual(more, ['kusadasi', 'fethiye', 'ayvalik']);
+  assert.ok(nav.includes('<summary data-cur="">Още курорти</summary>'), 'текущият е в „Още“ – отбелязано');
+  assert.ok(nav.includes('<a href="kurort/fethiye/" class="m" aria-current="page">Фетие</a>'), 'на телефона и „още“-курортите са в реда');
+  assert.ok(nav.includes('<a href="kurort/ayvalik/" class="m">Айвалък</a>'));
+});

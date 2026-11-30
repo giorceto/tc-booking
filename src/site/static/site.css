@@ -48,6 +48,27 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .brand { font-weight: 800; font-size: 20px; color: #c6262e; text-decoration: none; }
 .tag { position: relative; color: var(--muted); font-size: 14px; padding-left: 15px; }
 .tag::before { content: ''; position: absolute; left: 0; top: 50%; height: 20px; margin-top: -10px; width: 1px; background: var(--line); }
+/* курортите в горната лента (src/site/seo.js) */
+.topnav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.topnav a, .topnav summary { color: var(--text); text-decoration: none; font-size: 14.5px; font-weight: 600; padding: 7px 11px; border-radius: 999px; white-space: nowrap; cursor: pointer; }
+.topnav a:hover, .topnav summary:hover { background: var(--soft); }
+.topnav a[aria-current], .topnav a[data-cur], .topnav summary[data-cur] { color: var(--promo-text); background: var(--tint-o); }
+.topnav a.m { display: none; }
+.topnav-more { position: relative; }
+.topnav-more summary { list-style: none; }
+.topnav-more summary::-webkit-details-marker { display: none; }
+.topnav-more summary::after { content: ' ▾'; font-size: 11px; }
+.topnav-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; display: grid; min-width: 190px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.topnav-menu a { border-radius: 10px; }
+@media (max-width: 1100px) { .topbar > .tag { display: none; } }
+@media (max-width: 900px) {
+  .topbar { flex-wrap: wrap; height: auto; min-height: 64px; padding-top: 10px; padding-bottom: 4px; row-gap: 4px; }
+  .topnav { order: 3; flex: 0 0 calc(100% + 32px); margin: 0 -16px; padding: 0 12px 6px; overflow-x: auto; scrollbar-width: none; }
+  .topnav::-webkit-scrollbar { display: none; }
+  .topnav a.m { display: inline-block; }
+  .topnav-more { display: none; }
+  .topnav a { background: var(--soft); font-size: 14px; padding: 6px 12px; }
+}
 
 /* голямата снимка */
 .hero { position: relative; margin: 0 16px; height: 420px; border-radius: 32px; overflow: hidden; background: linear-gradient(160deg, #0b5fa5, #2bb5c9 55%, #f3d9a4); }
