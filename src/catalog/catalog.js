@@ -2,12 +2,16 @@
 // data/catalog.json:
 //   hotels: [{ id, name, area, links: { OP: { code, name, area, state: 'auto'|'check'|'ok', score } } }]
 //   blocked: ["OP:CODE|H123", ...]  – двойки, които човек е разкачил и не трябва да се свързват отново
+//   notDup:  ["H12|H34", ...]       – „възможни дубликати“, за които човек е казал, че са различни хотели
+//   merged:  { H1438: "H1024" }     – слети хотели: старият номер води към новия (споделени адреси, избрани хотели)
 const fs = require('fs');
 const path = require('path');
-const { fingerprint, nameScore, normArea, parseStars } = require('./normalize');
+const { fingerprint, nameScore, normArea, parseStars, translit } = require('./normalize');
 
 const AUTO = 0.92; // над това – свързва автоматично
 const CHECK = 0.74; // между CHECK и AUTO – свързва, но за проверка
+
+const pairKey = (a, b) => [a, b].sort().join('|');
 
 class Catalog {
   constructor(file) {
@@ -197,9 +201,19 @@ class Catalog {
       this.data.blocked = this.data.blocked.filter((b) => b !== `${op}:${l.code}|${to.id}`);
       to.links[op] = { ...l, state: 'ok', score: 1 };
     }
-    if (!Object.keys(h.links).length) this.data.hotels = this.data.hotels.filter((x) => x !== h);
+    if (!Object.keys(h.links).length) {
+      this.data.hotels = this.data.hotels.filter((x) => x !== h);
+      this.data.merged = { ...(this.data.merged || {}), [h.id]: to.id };
+    }
     this.save();
     return to;
+  }
+
+  // Номерът на хотела след сливания (H1438 -> H1024); непознат – същият
+  resolve(id) {
+    let x = id;
+    for (let i = 0; i < 10 && this.data.merged && this.data.merged[x]; i++) x = this.data.merged[x];
+    return x;
   }
 
   // Групата на избраните връзки – действията са за цялата група:
@@ -337,6 +351,30 @@ class Catalog {
     return h;
   }
 
+  // Възможни дубликати: един и същ курорт и едно и също име без интервали, препинателни знаци, (бележка)
+  // и HOTEL/RESORT/SPA – операторите пишат „VON RESORT“ / „VONRESORT“, „SUN STAR“ / „SUNSTAR“, с „HOTEL“ и без.
+  // Това е списък за преглед – сливането го решава човек (в админа).
+  duplicates() {
+    const key = (n) => translit(n).replace(/\(.*?\)/g, ' ').replace(/[^A-Z0-9]/g, '').replace(/HOTELS?|RESORTS?|SPA|OTELI?|THE/g, '');
+    const nd = new Set(this.data.notDup || []);
+    const groups = new Map();
+    for (const h of this.data.hotels) {
+      const k = key(h.name);
+      if (k.length < 3) continue;
+      const g = `${h.area}|${k}`;
+      (groups.get(g) || groups.set(g, []).get(g)).push(h);
+    }
+    return [...groups.values()]
+      .filter((g) => g.length > 1)
+      .filter((g) => g.some((a, i) => g.slice(i + 1).some((b) => !nd.has(pairKey(a.id, b.id)))));
+  }
+
+  notDuplicate(a, b) {
+    if (!this.get(a) || !this.get(b)) throw new Error('Няма такъв хотел');
+    this.data.notDup = [...new Set([...(this.data.notDup || []), pairKey(a, b)])];
+    this.save();
+  }
+
   // Слива два хотела от каталога (from -> into)
   merge(fromId, intoId) {
     const from = this.get(fromId);
@@ -345,6 +383,7 @@ class Catalog {
     for (const op of Object.keys(from.links)) if (into.links[op]) throw new Error(`И двата хотела имат връзка към ${op} – първо разкачете едната`);
     for (const [op, l] of Object.entries(from.links)) into.links[op] = { ...l, state: 'ok' };
     this.data.hotels = this.data.hotels.filter((x) => x !== from);
+    this.data.merged = { ...(this.data.merged || {}), [from.id]: into.id };
     this.save();
     return into;
   }

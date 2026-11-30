@@ -151,6 +151,20 @@ form.login.pw { margin-top: 30px; }
 .hd-hotels li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .hd-acts { display: inline-flex; gap: 4px; }
 
+/* каталог: възможни дубликати */
+.dups:empty { display: none; }
+.dups { margin: 0 20px 12px; padding: 10px 14px; border: 1px solid var(--pending); border-radius: 8px; background: var(--pending-bg); }
+.dups-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.dups-head .link { margin-left: auto; }
+.dup-list { display: grid; gap: 10px; margin-top: 10px; }
+.dup-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: grid; gap: 6px; }
+.dup-row { display: grid; grid-template-columns: auto 72px 1fr; gap: 10px; align-items: center; cursor: pointer; }
+.dup-row input { width: auto; }
+.dup-img { width: 72px; height: 48px; object-fit: cover; border-radius: 4px; background: var(--bg); display: block; }
+.dup-acts { display: flex; gap: 8px; }
+.ok-text { color: var(--ok, #1d6b37); }
+.warn-text { color: var(--warn, #b54708); margin: 0; }
+
 /* промо кодове */
 .promo-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .promo-form input, .promo-form select { width: auto; }

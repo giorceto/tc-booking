@@ -300,3 +300,80 @@ test('надценка: по подразбиране 13 %; смяна от ад
   assert.strictEqual((await set('12,5')).status, 200, 'и със запетая');
   assert.strictEqual(await price(), 563, '500 × 1.125 = 562.5 -> нагоре');
 });
+
+test('възможни дубликати: „VON RESORT“ = „VONRESORT“; сливане – връзки, снимки от сайта, популярни, промоции, горещи цени, стаи', async (t) => {
+  const { Settings } = require('../src/settings');
+  const { RoomStore } = require('../src/catalog/roomstore');
+  const quiet = { info() {}, warn() {}, error() {} };
+  const dir = tmp();
+  const f = path.join(dir, 'catalog.json');
+  fs.writeFileSync(f, JSON.stringify({ blocked: [], nextId: 10, hotels: [
+    { id: 'H1', name: 'VONRESORT GOLDEN COAST HOTEL', area: 'SIDE', links: { AKAY: { code: 'VGC', name: 'VONRESORT GOLDEN COAST HOTEL', state: 'ok' }, SUMMER: { code: 'VRC', name: 'VONRESORT GOLDEN COAST', state: 'auto' } } },
+    { id: 'H2', name: 'VON RESORT GOLDEN COAST HOTEL', area: 'SIDE', links: { SONAR: { code: 'VONGCO', name: 'VON RESORT GOLDEN COAST HOTEL', state: 'ok' } } },
+    { id: 'H3', name: 'SUN STAR BEACH HOTEL', area: 'ALANYA', links: { AKAY: { code: 'SSB', name: 'SUN STAR BEACH HOTEL', state: 'ok' } } },
+    { id: 'H4', name: 'SUNSTAR BEACH', area: 'ALANYA', links: { AKAY: { code: 'SSB2', name: 'SUNSTAR BEACH', state: 'ok' } } },
+    { id: 'H5', name: 'GOLDEN COAST', area: 'KEMER', links: { AKAY: { code: 'GCK', name: 'GOLDEN COAST', state: 'ok' } } },
+  ] }));
+  const catalog = new Catalog(f);
+  assert.deepStrictEqual(catalog.duplicates().map((g) => g.map((h) => h.id)), [['H1', 'H2'], ['H3', 'H4']], 'същият курорт, името без интервали и HOTEL; Кемер – друг');
+
+  // снимките от сайта са вързани с H1
+  const cf = path.join(dir, 'content.json');
+  fs.writeFileSync(cf, JSON.stringify({ site: { 7: { siteId: '7', name: 'VONRESORT GOLDEN COAST', locality: 'Сиде', url: 'https://x/h/7', photos: [{ big: 'https://x/b.jpg', thumb: 'https://x/t.jpg' }], sections: [] } }, links: { 7: { hotelId: 'H1', state: 'auto', score: 1 } }, other: {}, blocked: [] }));
+  const content = new ContentStore(cf);
+  const settings = new Settings(path.join(dir, 'settings.json'));
+  settings.addPopular('H2', 'ana');
+  settings.addPopular('H1', 'ana');
+  settings.addPromotion({ hotelId: 'H2', title: 'Дете безплатно' }, 'ana');
+  const d = settings.addHotDate({ date: '2099-06-15' });
+  settings.hotDateHotel(d.id, 'H2', 'add');
+  const rooms = new RoomStore(path.join(dir, 'rooms.json'));
+  rooms.observe('H2', { op: 'SONAR', room: 'STANDARD ROOM', roomType: 'STANDARD ROOM', roomCode: 'STD', roomTypeCode: 'STD' });
+
+  const users = new Users(path.join(dir, 'u.json'));
+  users.add('ana', 'много-тайна-парола');
+  const admin = createAdmin({ bookings: new BookingStore(path.join(dir, 'b.json')), users, content, catalog, settings, rooms, opNames: { AKAY: 'Akay Tour', SONAR: 'Sonar Tour', SUMMER: 'Summer Tour' }, log: quiet });
+  const engine = { activeOps: () => ['AKAY', 'SUMMER', 'SONAR'], trusted: (l) => Boolean(l) && l.state !== 'check', supplierHotels: () => [] };
+  const server = createServer({ engine, catalog, bookings: null, admin, content, settings, log: quiet });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const login = await fetch(base + '/admin/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: 'ana', password: 'много-тайна-парола' }) });
+  const Cookie = login.headers.get('set-cookie').split(';')[0];
+  const call = async (p, body) => (await fetch(base + p, body === undefined ? { headers: { Cookie } } : { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie }, body: JSON.stringify(body) })).json();
+
+  let j = await call('/admin/api/catalog/duplicates');
+  assert.strictEqual(j.total, 2);
+  const g = j.items.find((x) => x.hotels.some((h) => h.id === 'H2'));
+  assert.strictEqual(g.target, 'H1', 'основният – със снимките от сайта');
+  assert.deepStrictEqual(g.hotels.map((h) => [h.id, h.content, h.ops.map((o) => o.opName)]), [['H1', true, ['Akay Tour', 'Summer Tour']], ['H2', false, ['Sonar Tour']]]);
+  const sun = j.items.find((x) => x.hotels.some((h) => h.id === 'H3'));
+  assert.deepStrictEqual(sun.shared, ['Akay Tour'], 'и двата при Akay – вероятно различни');
+
+  j = await call('/admin/api/catalog/duplicates/merge', { from: 'H2', into: 'H1' });
+  assert.strictEqual(j.total, 1);
+  assert.deepStrictEqual(Object.keys(catalog.get('H1').links).sort(), ['AKAY', 'SONAR', 'SUMMER']);
+  assert.ok(!catalog.get('H2'), 'дубликатът го няма');
+  assert.strictEqual(content.card('H1').image, 'https://x/t.jpg', 'снимките остават');
+  assert.deepStrictEqual(settings.popular().map((p) => p.hotelId), ['H1'], 'популярните – без повторение');
+  assert.strictEqual(settings.promotions()[0].hotelId, 'H1');
+  assert.deepStrictEqual(settings.hotDates[0].hotels, ['H1']);
+  assert.ok(rooms.table('H1').rows.length, 'стаите на Sonar минават към H1');
+  assert.strictEqual(rooms.table('H2'), null);
+
+  // старият номер води към оставения хотел: страницата, ?hotel=, api/hotel
+  assert.strictEqual(catalog.resolve('H2'), 'H1');
+  let r = await fetch(base + '/hotel/von-resort-golden-coast-hotel-h2/', { redirect: 'manual' });
+  assert.deepStrictEqual([r.status, r.headers.get('location')], [301, '../vonresort-golden-coast-hotel-h1/']);
+  r = await fetch(base + '/?hotel=H2&date=2027-05-01', { redirect: 'manual' });
+  assert.deepStrictEqual([r.status, r.headers.get('location')], [301, '?hotel=H1&date=2027-05-01']);
+  assert.strictEqual((await (await fetch(base + '/api/hotel/H2')).json()).hotelId, 'H1');
+
+  j = await call('/admin/api/catalog/duplicates/ignore', { a: 'H3', b: 'H4' });
+  assert.strictEqual(j.total, 0, '„не са същите“ – не се показват повече');
+  assert.deepStrictEqual(catalog.duplicates(), []);
+  assert.match((await call('/admin/api/catalog/duplicates/merge', { from: 'H9', into: 'H1' })).error, /Няма такъв/);
+});

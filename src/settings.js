@@ -265,6 +265,27 @@ class Settings {
     return d;
   }
 
+  // Хотел from е слят с into (дубликат в каталога) – популярните, промоциите и горещите цени сочат вече към into
+  replaceHotel(from, into) {
+    let changed = false;
+    const swap = (list) => {
+      if (!list.includes(from)) return list;
+      changed = true;
+      return [...new Set(list.map((x) => (x === from ? into : x)))];
+    };
+    if (this.popular().some((p) => p.hotelId === from)) {
+      const seen = new Set();
+      this.data.popularHotels = this.popular()
+        .map((p) => (p.hotelId === from ? { ...p, hotelId: into } : p))
+        .filter((p) => !seen.has(p.hotelId) && seen.add(p.hotelId));
+      changed = true;
+    }
+    for (const p of this.promotions()) if (p.hotelId === from) (p.hotelId = into), (changed = true);
+    for (const d of this.hotDates) d.hotels = swap(d.hotels);
+    if (changed) this.save();
+    return changed;
+  }
+
   isHidden(area) {
     return this.hidden.has(String(area || '').toUpperCase());
   }
