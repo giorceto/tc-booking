@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { hotelPath } = require('../site/seo');
+const { parseStars } = require('../catalog/normalize');
 
 const MONTHS = [6, 7, 8, 9];
 const NIGHTS = 7;
@@ -189,7 +190,13 @@ class HotDeals {
     const keyOf = (x) => x.key || `${x.date}|${x.nights || NIGHTS}|${x.adults || ADULTS}`;
     const dates = this.data.dates.filter((d) => d.date > today).map((d) => ({ ...d, key: keyOf(d), label: d.label || '' }));
     const ok = new Set(dates.map((d) => d.key));
-    const items = this.data.items.map((x) => ({ ...x, key: keyOf(x), available: x.available !== false })).filter((x) => ok.has(x.key) && this.catalog.get(x.hotelId) && this.searchable(this.catalog.get(x.hotelId)));
+    // звездите и името – от каталога сега (може да са поправени в админа след търсенето)
+    const items = this.data.items
+      .filter((x) => ok.has(keyOf(x)) && this.catalog.get(x.hotelId) && this.searchable(this.catalog.get(x.hotelId)))
+      .map((x) => {
+        const ch = this.catalog.get(x.hotelId);
+        return { ...x, key: keyOf(x), available: x.available !== false, name: ch.name, stars: ch.stars || parseStars(ch.cat).stars || null };
+      });
     return { at: this.data.at, dates: dates.filter((d) => items.some((x) => x.key === d.key)), items };
   }
 

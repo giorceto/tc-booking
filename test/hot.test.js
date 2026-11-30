@@ -79,6 +79,15 @@ test('търсене: 4–5*, с потвърдени места и снимка
   assert.ok(hot.ageHours() < 1);
 });
 
+test('за сайта: звездите и името – от каталога сега (поправени след търсенето)', async () => {
+  const { hot, catalog } = setup();
+  await hot.run({ dates: ['2099-06-20'] });
+  catalog.get('H2').stars = 3;
+  catalog.get('H2').name = 'SIDE 2 RENAMED';
+  const x = hot.view().items.find((y) => y.hotelId === 'H2');
+  assert.deepStrictEqual([x.stars, x.name], [3, 'SIDE 2 RENAMED']);
+});
+
 test('за сайта: само бъдещи дати и хотели в показвани курорти; api/home и админът', async (t) => {
   const s = setup();
   await s.hot.run({ dates: ['2020-06-20', '2099-06-20'] });

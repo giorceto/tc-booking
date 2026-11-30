@@ -140,7 +140,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tile-eb { background: #1d6b37; color: #fff; }
 .tile-rq { background: #fff3d6; color: #8a5a00; }
 .tile-board { color: var(--muted); font-size: 13px; }
-.tile-price { margin-top: 4px; color: var(--muted); font-size: 13px; }
+.tile-price { margin-top: auto; padding-top: 6px; color: var(--muted); font-size: 13px; } /* цената – винаги най-долу, на една линия в реда */
 .tile-price strong { font-size: 20px; color: var(--price); }
 .sec-head { margin-bottom: 18px; }
 .sec-head h2 { margin: 0; font-size: 26px; line-height: 1.2; display: flex; align-items: center; gap: 10px; }
@@ -175,12 +175,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .hrow-wrap { position: relative; }
 .hrow { display: grid; grid-auto-flow: column; grid-auto-columns: 260px; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 14px; scrollbar-width: thin; }
 .tile { scroll-snap-align: start; }
-.tile-btn { text-decoration: none; display: grid; align-content: start; width: 100%; height: 100%; padding: 0; border: 0; background: var(--panel); color: var(--text); border-radius: 16px; overflow: hidden; text-align: left; cursor: pointer; box-shadow: 0 4px 16px rgba(16, 24, 40, .08); }
+.tile-btn { text-decoration: none; display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; border: 0; background: var(--panel); color: var(--text); border-radius: 16px; overflow: hidden; text-align: left; cursor: pointer; box-shadow: 0 4px 16px rgba(16, 24, 40, .08); }
 .tile-img { position: relative; display: block; aspect-ratio: 4 / 3; background: var(--soft); overflow: hidden; }
 .tile-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
 .tile-btn:hover .tile-img img { transform: scale(1.05); }
 .tile-score { position: absolute; right: 10px; top: 10px; background: var(--teal); color: #fff; font-weight: 800; border-radius: 10px 10px 10px 2px; padding: 3px 8px; font-size: 14px; }
-.tile-body { display: grid; gap: 4px; padding: 12px 14px 14px; }
+.tile-body { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; }
 .tile-name { font-size: 15.5px; line-height: 1.3; }
 .tile-meta { color: var(--muted); font-size: 13.5px; }
 .tile-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }

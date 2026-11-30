@@ -90,6 +90,7 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     ['GET', /^\/admin\/api\/catalog\/refresh$/, refreshStatus],
     ['POST', /^\/admin\/api\/catalog\/refresh$/, refreshStart],
     ['POST', /^\/admin\/api\/catalog\/(H\d+)\/(confirm|split|move)$/, catalogAction],
+    ['POST', /^\/admin\/api\/catalog\/(H\d+)\/stars$/, catalogStars],
   ];
 
   async function admin(req, res, url) {
@@ -365,6 +366,8 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
       name: h.name,
       area: h.area,
       stars: h.stars || null,
+      starsManual: Boolean(h.starsManual),
+      cat: h.cat || '',
       thumb: c ? c.image : null,
       siteUrl: c ? c.siteUrl : null,
       links: Object.entries(h.links).map(([op, l]) => ({
@@ -742,6 +745,15 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     if (rooms) rooms.mergeHotel(from, into);
     log.info(`[admin] ${user}: каталог – слят ${from} в ${into}`);
     return dupList();
+  }
+
+  // Звездите на хотела на ръка (1–5); празно – обратно автоматично (от категорията при операторите)
+  function catalogStars({ match, body, user }) {
+    needCatalog();
+    const v = body && body.stars;
+    const h = bad(() => catalog.setStars(match[1], v === '' || v == null ? null : Number(v)));
+    log.info(`[admin] ${user}: звезди ${h.id} -> ${h.starsManual ? h.stars : `автоматично (${h.stars || '–'})`}`);
+    return { hotel: reviewItem(h) };
   }
 
   function catalogAction({ match, body, user }) {

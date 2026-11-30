@@ -377,3 +377,38 @@ test('възможни дубликати: „VON RESORT“ = „VONRESORT“; �
   assert.deepStrictEqual(catalog.duplicates(), []);
   assert.match((await call('/admin/api/catalog/duplicates/merge', { from: 'H9', into: 'H1' })).error, /Няма такъв/);
 });
+
+test('звезди на ръка от админа: 1–5 или обратно автоматично; не се презаписват от категорията', async (t) => {
+  const quiet = { info() {}, warn() {}, error() {} };
+  const dir = tmp();
+  const f = path.join(dir, 'catalog.json');
+  fs.writeFileSync(f, JSON.stringify({ blocked: [], nextId: 3, hotels: [
+    { id: 'H1', name: 'PARKIM AYAZ HOTEL', area: 'BODRUM', links: { AKAY: { code: 'PA', name: 'PARKIM AYAZ', state: 'ok', category: '' } } },
+    { id: 'H2', name: 'SEA PALACE', area: 'SIDE', stars: 5, starsSrc: 'list', cat: '5*', links: { AKAY: { code: 'SP', name: 'SEA PALACE', state: 'ok', category: '5*' } } },
+  ] }));
+  const catalog = new Catalog(f);
+  const users = new Users(path.join(dir, 'u.json'));
+  users.add('ana', 'много-тайна-парола');
+  const admin = createAdmin({ bookings: new BookingStore(path.join(dir, 'b.json')), users, catalog, log: quiet });
+  const server = createServer({ engine: { activeOps: () => [] }, catalog, bookings: null, admin, log: quiet });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const login = await fetch(base + '/admin/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: 'ana', password: 'много-тайна-парола' }) });
+  const Cookie = login.headers.get('set-cookie').split(';')[0];
+  const post = async (p, body) => (await fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie }, body: JSON.stringify(body) })).json();
+
+  let j = await post('/admin/api/catalog/H1/stars', { stars: 4 });
+  assert.deepStrictEqual([j.hotel.stars, j.hotel.starsManual], [4, true]);
+  catalog.applyCategory(catalog.get('H1'), '3*');
+  assert.strictEqual(catalog.get('H1').stars, 4, 'нощното обновяване не презаписва ръчните');
+  assert.match((await post('/admin/api/catalog/H1/stars', { stars: 7 })).error, /от 1 до 5/);
+  j = await post('/admin/api/catalog/H2/stars', { stars: 4 });
+  assert.strictEqual(j.hotel.stars, 4);
+  j = await post('/admin/api/catalog/H2/stars', { stars: '' });
+  assert.deepStrictEqual([j.hotel.stars, j.hotel.starsManual], [5, false], 'обратно автоматично – от категорията при оператора');
+  assert.ok(catalog.data.updatedAt, 'кешът на началната страница и страниците за Google се обновява');
+});
