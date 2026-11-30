@@ -149,6 +149,18 @@ test('лента, контакти, снимка на курорт; „само 
   assert.match(r.json.error, /Телефонът/);
   r = await admin('/admin/api/contacts', { phone: '+359 2 123 4567', email: 'не е имейл' });
   assert.match(r.json.error, /имейл/);
+  // фирмени данни: ЕИК 9/13 цифри, документите – само https://
+  r = await admin('/admin/api/contacts', { phone: '+359 2 123 4567', eik: 'BG123456789' });
+  assert.match(r.json.error, /ЕИК/);
+  r = await admin('/admin/api/contacts', { phone: '+359 2 123 4567', privacyUrl: 'javascript:alert(1)' });
+  assert.match(r.json.error, /поверителност/);
+  r = await admin('/admin/api/contacts', { phone: '+359 2 123 4567', termsUrl: 'http://example.com/terms' });
+  assert.match(r.json.error, /Общите условия/);
+  await admin('/admin/api/contacts', { phone: '+359 2 123 4567', company: 'Тест Травел ООД', eik: '123 456 789', license: 'РК-01-0000', termsUrl: 'https://www.example.com/общи-условия', privacyUrl: 'https://www.example.com/privacy' });
+  let legal = (await get('/api/home')).contacts;
+  assert.deepStrictEqual([legal.company, legal.eik, legal.license, legal.privacyUrl], ['Тест Травел ООД', '123456789', 'РК-01-0000', 'https://www.example.com/privacy']);
+  assert.strictEqual(legal.termsUrl, 'https://www.example.com/общи-условия', 'адресът – както е написан');
+
   await admin('/admin/api/contacts', { phone: '+359 2 123 4567', email: 'office@example.com', hours: 'Пн–Пт 9–18' });
   r = await admin('/admin/api/area-image', { area: 'SIDE', url: 'https://evil.example.org/side.jpg' });
   assert.match(r.json.error, /от https:\/\/www\.example\.com/);

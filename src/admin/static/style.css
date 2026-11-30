@@ -139,6 +139,9 @@ form.login.pw { margin-top: 30px; }
 .h-ph.on { border-color: var(--accent); }
 .h-contacts { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; align-items: end; max-width: 900px; }
 .h-contacts label { display: grid; gap: 3px; }
+.h-contacts .h-sub { grid-column: 1 / -1; margin: 8px 0 0; font-size: 14px; }
+.h-contacts .h-span2 { grid-column: span 2; }
+@media (max-width: 640px) { .h-contacts .h-span2 { grid-column: auto; } }
 .h-imgs { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
 .h-imgs li { display: grid; gap: 4px; justify-items: start; }
 .h-imgs img { width: 140px; height: 90px; object-fit: cover; border-radius: 6px; }

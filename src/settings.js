@@ -6,6 +6,7 @@
 //   popularHotels – „Популярни хотели“ на заглавната страница, в този ред: [{ hotelId, by, addedAt }]
 //   promotions  – промоции на началната страница: [{ id, hotelId, title, badge, text, code, until, image, active, createdAt, by }]
 //   contacts    – контактите в долната част на сайта: { phone, viber, whatsapp, email, address, hours, license }
+//                 и фирмените данни: { company, eik, termsUrl, privacyUrl } – под сайта и до бутона за резервация
 //   banner      – лентата под търсачката: { text, code, active }
 //   areaImages  – снимка на курорт на началната страница: { SIDE: 'https://www.tours-club.com/…' }
 //   hotEnabled  – „Горещи цени“ на началната страница (по подразбиране да)
@@ -16,7 +17,8 @@ const { promoValid, normCode } = require('./promo');
 
 const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {}, hotEnabled: true, hotDates: [] };
 const MAX_POPULAR = 12;
-const CONTACT_FIELDS = ['phone', 'viber', 'whatsapp', 'email', 'address', 'hours', 'license'];
+const CONTACT_FIELDS = ['phone', 'viber', 'whatsapp', 'email', 'address', 'hours', 'license', 'company', 'eik', 'termsUrl', 'privacyUrl'];
+const LONG_FIELDS = { address: 200, termsUrl: 300, privacyUrl: 300 };
 
 class Settings {
   constructor(file) {
@@ -161,7 +163,21 @@ class Settings {
 
   setContacts(c) {
     const out = {};
-    for (const k of CONTACT_FIELDS) out[k] = String((c && c[k]) || '').replace(/\s+/g, ' ').trim().slice(0, k === 'address' ? 200 : 100);
+    for (const k of CONTACT_FIELDS) out[k] = String((c && c[k]) || '').replace(/\s+/g, ' ').trim().slice(0, LONG_FIELDS[k] || 100);
+    // ЕИК: 9 цифри (13 – за клон); без „BG“ – това е ДДС номерът
+    out.eik = out.eik.replace(/\s/g, '');
+    if (out.eik && !/^\d{9}(\d{4})?$/.test(out.eik)) throw new Error('ЕИК: 9 или 13 цифри (без BG)');
+    for (const k of ['termsUrl', 'privacyUrl']) {
+      if (!out[k]) continue;
+      let u;
+      try {
+        u = new URL(out[k]);
+      } catch {
+        u = null;
+      }
+      if (!u || u.protocol !== 'https:' || /[\s"<>]/.test(out[k])) throw new Error(k === 'termsUrl' ? 'Общите условия: пълен адрес с https://' : 'Политиката за поверителност: пълен адрес с https://');
+      // пази се както е написан (на кирилица се чете), браузърът го отваря и така
+    }
     if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email)) throw new Error('Невалиден имейл');
     for (const k of ['phone', 'viber', 'whatsapp']) if (out[k] && !/^\+?[\d\s()-]{6,20}$/.test(out[k])) throw new Error('Телефонът: цифри, интервали, +, -');
     this.data.contacts = out;

@@ -403,6 +403,11 @@ button.link { background: none; border: 0; color: var(--sea-text); padding: 8px 
 .seo-hotel strong { font-size: 14.5px; line-height: 1.3; }
 .seo-hotel small { color: var(--muted); }
 .foot-copy { opacity: .6; }
+.foot-legal { grid-column: 1 / -1; margin: 0; font-size: 13px; }
+.foot-legal a { color: #fff; }
+.b-privacy { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.b-privacy strong { color: var(--text); font-weight: 600; }
+.b-privacy a { color: var(--sea-text); white-space: nowrap; }
 .list-layout, .hotel-page { margin-bottom: 30px; }
 
 /* удобства (от описанието на сайта) */

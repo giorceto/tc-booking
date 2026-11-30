@@ -978,14 +978,20 @@ function drawHome(box, r) {
     r.promotions.length ? h('table', { class: 'promo-table' }, h('tbody', null, rows)) : h('p', { class: 'muted small' }, 'Още няма промоции.'));
 
   // контакти
-  const C = [['phone', 'Телефон'], ['viber', 'Viber'], ['whatsapp', 'WhatsApp'], ['email', 'Имейл'], ['address', 'Адрес на офиса'], ['hours', 'Работно време'], ['license', 'Лиценз на туроператор']];
-  const cIn = Object.fromEntries(C.map(([k, l]) => [k, h('input', { value: r.contacts[k] || '', 'aria-label': l, placeholder: l, maxlength: k === 'address' ? '200' : '100' })]));
+  const C = [['phone', 'Телефон'], ['viber', 'Viber'], ['whatsapp', 'WhatsApp'], ['email', 'Имейл'], ['address', 'Адрес на офиса'], ['hours', 'Работно време']];
+  const L = [['company', 'Юридическо име, напр. „… ООД“'], ['eik', 'ЕИК'], ['license', 'Лиценз на туроператор'], ['termsUrl', 'Общи условия – адрес (https://…)'], ['privacyUrl', 'Политика за поверителност – адрес (https://…)']];
+  const LONG = { address: '200', termsUrl: '300', privacyUrl: '300' };
+  const cIn = Object.fromEntries([...C, ...L].map(([k, l]) => [k, h('input', { value: r.contacts[k] || '', 'aria-label': l, placeholder: l, maxlength: LONG[k] || '100', type: /Url$/.test(k) ? 'url' : 'text' })]));
+  const missing = L.filter(([k]) => !r.contacts[k]).map(([, l]) => l.split(/[,–(]/)[0].trim());
   const contacts = h('section', { class: 'markup-box' },
-    h('h2', { class: 'set-title' }, 'Контакти на сайта'),
-    h('form', { class: 'h-contacts', onsubmit: (e) => { e.preventDefault(); act('api/contacts', Object.fromEntries(C.map(([k]) => [k, cIn[k].value])), 'Контактите са записани'); } },
+    h('h2', { class: 'set-title' }, 'Контакти и фирмени данни'),
+    h('form', { class: 'h-contacts', novalidate: true, onsubmit: (e) => { e.preventDefault(); act('api/contacts', Object.fromEntries([...C, ...L].map(([k]) => [k, cIn[k].value])), 'Записано'); } },
       C.map(([k, l]) => h('label', null, h('span', { class: 'muted small' }, l), cIn[k])),
+      h('h3', { class: 'h-sub' }, 'Фирмени данни и документи'),
+      L.map(([k, l]) => h('label', { class: /Url$/.test(k) ? 'h-span2' : null }, h('span', { class: 'muted small' }, l), cIn[k])),
       h('div', null, h('button', { class: 'primary', type: 'submit' }, 'Запиши'))),
-    h('p', { class: 'muted small' }, 'Показват се в долната част на сайта. Празните не се показват.'));
+    missing.length ? h('p', { class: 'flag' }, `Липсва: ${missing.join(', ')}. Без тях сайтът не показва кой получава данните на клиента.`) : null,
+    h('p', { class: 'muted small' }, 'Контактите и фирмените данни са в долната част на сайта. Името, ЕИК, лицензът и връзката към политиката за поверителност са и до бутона „Изпрати заявката“. Празните не се показват.'));
 
   // снимки на курортите
   const aSel = h('select', { 'aria-label': 'Курорт' }, Object.entries(AREA_NAMES).map(([k, n]) => h('option', { value: k }, n)));
