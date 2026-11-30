@@ -3,6 +3,7 @@
 //   GET  /api/health
 //   GET  /api/areas                         курорти с брой хотели
 //   GET  /api/popular                       „Популярни хотели“ за заглавната страница (подредени от админа)
+//   GET  /api/home                          всичко за началната страница (src/content/home.js)
 //   GET  /api/hotels?q=...&area=...         търсене на хотел по име (за полето за търсене)
 //   GET  /api/search?area=SIDE|hotel=H1&date=2027-06-15&nights=7&adults=2&childAges=5,9
 //        JSON, или SSE при Accept: text/event-stream / &stream=1 (виж docs/api.md)
@@ -20,6 +21,7 @@ const { parseSearch, parseBooking } = require('./params');
 const { HttpError, sendJson, readJson, clientIp, RateLimit } = require('./http');
 const { normArea } = require('../catalog/normalize');
 const { promoPrice, promoLabel } = require('../promo');
+const { buildHome, promotionFor, isAdultsOnly } = require('../content/home');
 
 // Страницата за търсене и резервация: / (busrent.eu/book/), само относителни адреси
 const SITE_DIR = path.join(__dirname, '..', 'site', 'static');
@@ -33,7 +35,7 @@ function sitePages(siteUrl, heroImage, logoUrl = './', map = {}) {
   const logo = siteUrl
     ? `<a class="logo" href="${escAttr(logoUrl)}"><img src="${escAttr(siteUrl)}/img/logo.png" alt="Tours Club" width="158" height="41"></a>`
     : `<a class="logo brand" href="${escAttr(logoUrl)}">Tours Club</a>`;
-  const hero = heroImage ? `<img class="hero-img" src="${escAttr(heroImage)}" alt="" fetchpriority="high">` : '';
+  const hero = heroImage ? `<img class="hero-img on" src="${escAttr(heroImage)}" alt="" fetchpriority="high">` : '';
   // картата: адрес на плочките и надпис за авторските права (празно – без карта)
   const mapMeta = map.tiles ? `<meta name="map-tiles" content="${escAttr(map.tiles)}"><meta name="map-attribution" content="${escAttr(map.attribution || '')}">` : '';
   return Object.fromEntries(
@@ -68,14 +70,20 @@ const LIMITS = {
 // admin – handler за /admin/... (src/admin/routes.js); без него админът не е включен
 // content – снимки и описания от сайта (src/content/store.js); siteUrl – адресът на сайта (за CSP)
 // settings – скрити курорти (src/settings.js): не се показват и не се търсят при операторите
-function createApp({ engine, catalog, bookings, admin, content, settings, geo = null, mapTiles = '', mapAttribution = '', siteUrl = '', heroImage, logoUrl, corsOrigin = '', log = console, streamThrottleMs = 300, heartbeatMs = 15000, limits = {} }) {
+function createApp({ engine, catalog, bookings, admin, content, settings, geo = null, homeTtlMs = 10 * 60000, mapTiles = '', mapAttribution = '', siteUrl = '', heroImage, logoUrl, corsOrigin = '', log = console, streamThrottleMs = 300, heartbeatMs = 15000, limits = {} }) {
   const SITE_HEADERS = siteHeaders(siteUrl, mapTiles);
-  const SITE = sitePages(siteUrl, heroImage === undefined ? (siteUrl ? `${siteUrl}/img/SNIMKI/home_header_171255752436.jpg` : '') : heroImage, logoUrl || './', { tiles: mapTiles, attribution: mapAttribution });
+  const SITE_HERO = heroImage === undefined ? (siteUrl ? `${siteUrl}/img/SNIMKI/home_header_171255752436.jpg` : '') : heroImage;
+  const SITE = sitePages(siteUrl, SITE_HERO, logoUrl || './', { tiles: mapTiles, attribution: mapAttribution });
   // снимка, оценка и адрес на страницата на хотела в сайта – към всеки хотел в резултатите; lat/lon – за картата
   const withContent = (h) => {
     const c = content && content.card(h.hotelId);
     const g = geo && geo.get(h.hotelId);
-    return c || g ? { ...h, ...(c || {}), ...(g || {}) } : h;
+    const ch = catalog.get(h.hotelId);
+    const promotion = settings && promotionFor(h.hotelId, settings);
+    const out = c || g || promotion ? { ...h, ...(c || {}), ...(g || {}), ...(promotion ? { promotion } : {}) } : { ...h };
+    // „Само за възрастни“ и по името (ADULT ONLY, +16) – описанието на сайта често не го казва
+    if (ch && isAdultsOnly(ch) && !(out.amenityKeys || []).includes('adults')) out.amenityKeys = [...(out.amenityKeys || []), 'adults'];
+    return out;
   };
   const allowed = new Set(String(corsOrigin).split(',').map((s) => s.trim()).filter(Boolean));
   const limiters = Object.fromEntries(Object.entries({ ...LIMITS, ...limits }).map(([k, [max, ms]]) => [k, new RateLimit(max, ms)]));
@@ -104,6 +112,7 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
     ['GET', /^\/api\/health$/, () => ({ ok: true })],
     ['GET', /^\/api\/areas$/, areas, 'catalog'],
     ['GET', /^\/api\/popular$/, popular, 'catalog'],
+    ['GET', /^\/api\/home$/, home, 'catalog'],
     ['GET', /^\/api\/hotels$/, hotels, 'catalog'],
     ['GET', /^\/api\/search$/, search, 'search'],
     ['POST', /^\/api\/offer\/([A-Za-z0-9_-]{8,64})\/recheck$/, recheck, 'recheck'],
@@ -187,6 +196,21 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
     return { hotels: list };
   }
 
+  // Началната страница: снимки, курорти, колекции, промоции, лента, контакти (src/content/home.js).
+  // Смята се наново на homeTtlMs или веднага след промяна в настройките (промоции, контакти…)
+  let homeCache = null;
+  function home() {
+    const ver = settings ? settings.version || 0 : 0;
+    if (!homeCache || homeCache.ver !== ver || Date.now() - homeCache.at > homeTtlMs) {
+      const body = settings
+        ? buildHome({ catalog, content, settings, searchable, hotelsOf: (op) => engine.supplierHotels(op), trusted: (l) => engine.trusted(l), heroImage: SITE_HERO })
+        : { hero: SITE_HERO ? [{ image: SITE_HERO }] : [], areas: areas().areas, collections: [], promos: [], popular: [], banner: null, contacts: {} };
+      for (const p of body.promos) if (p.code) p.label = promoInfo(findPromo(p.code))?.label || '';
+      homeCache = { at: Date.now(), ver, body };
+    }
+    return homeCache.body;
+  }
+
   // Проверка на промо код от сайта: { code, label } или 404
   function promoCheck({ match }) {
     let code = '';
@@ -206,7 +230,8 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
     if (!h || hiddenArea(h.area)) throw new HttpError(404, 'Няма такъв хотел');
     const c = content && content.full(h.id);
     const g = geo && geo.get(h.id);
-    return { ...publicHotel(h), photos: [], sections: [], ...(c || {}), lat: g ? g.lat : null, lon: g ? g.lon : null };
+    const promotion = settings && promotionFor(h.id, settings);
+    return { ...publicHotel(h), photos: [], sections: [], ...(c || {}), lat: g ? g.lat : null, lon: g ? g.lon : null, promotion: promotion || null };
   }
 
   function hotels({ query }) {

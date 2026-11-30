@@ -15,7 +15,7 @@
   <div class="wrap topbar"><!--LOGO--><span class="tag">Хотели в Турция</span></div>
 </header>
 
-<section class="hero" aria-hidden="true">
+<section id="hero" class="hero">
   <!--HERO-->
 </section>
 
@@ -53,16 +53,7 @@
     </div>
   </form>
   <p id="form-error" class="form-error" role="alert"></p>
-
-  <section id="popular-hotels" class="popular" aria-labelledby="popular-hotels-title" hidden>
-    <h2 id="popular-hotels-title">Популярни хотели</h2>
-    <div id="popular-hotels-list" class="ph-list"></div>
-  </section>
-
-  <section id="popular" class="popular" aria-labelledby="popular-title" hidden>
-    <h2 id="popular-title">Популярни курорти</h2>
-    <div id="popular-list" class="popular-list"></div>
-  </section>
+  <div id="banner" class="banner" hidden></div>
 
   <section id="status" class="status" aria-live="polite"></section>
   <div id="list" class="list-layout" hidden>
@@ -76,12 +67,16 @@
   <section id="hotel" class="hotel-page" hidden></section>
 </main>
 
+<div id="home" class="home"></div>
+
 <dialog id="book" class="book" aria-labelledby="book-title"></dialog>
 <dialog id="gallery" class="gallery-dlg" aria-label="Снимки"></dialog>
 <dialog id="mapdlg" class="map-dlg" aria-label="Карта"></dialog>
 
-<footer class="wrap foot">
-  Цените са за целия престой в една стая, с включено ранно записване. Заявката не е плащане – ще се свържем с вас за потвърждение.
+<footer id="foot" class="foot">
+  <div class="wrap foot-in">
+    <p class="foot-note">Цените са за целия престой в една стая, с включено ранно записване. Заявката не е плащане – ще се свържем с вас за потвърждение.</p>
+  </div>
 </footer>
 </body>
 </html>

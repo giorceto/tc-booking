@@ -103,7 +103,7 @@ function header() {
   } }, label);
   return h('header', { class: 'top' },
     h('strong', null, 'TC Booking'),
-    h('nav', { class: 'views' }, nav('bookings', 'Резервации'), nav('catalog', 'Каталог'), nav('content', 'Снимки от сайта'), nav('rooms', 'Стаи'), nav('areas', 'Настройки'),
+    h('nav', { class: 'views' }, nav('bookings', 'Резервации'), nav('catalog', 'Каталог'), nav('content', 'Снимки от сайта'), nav('rooms', 'Стаи'), nav('home', 'Начална страница'), nav('areas', 'Настройки'),
       state.role === 'admin' ? nav('users', 'Потребители') : null),
     h('span', { class: 'spacer' }),
     h('button', { class: `link me${state.view === 'me' ? ' on' : ''}`, title: 'Смяна на паролата', onclick: () => {
@@ -118,6 +118,7 @@ function renderMain() {
   if (state.view === 'content') return renderContentView();
   if (state.view === 'catalog') return renderCatalogView();
   if (state.view === 'areas') return renderAreasView();
+  if (state.view === 'home') return renderHomeView();
   if (state.view === 'rooms') return renderRoomsView();
   if (state.view === 'users') return renderUsersView();
   if (state.view === 'me') return renderMeView();
@@ -798,6 +799,142 @@ function renderMeView() {
     btn,
     err));
   cur.focus();
+}
+
+// ---------- началната страница: лента, промоции, контакти, снимки на курортите ----------
+const AREA_NAMES = { SIDE: 'Сиде', BELEK: 'Белек', ANTALYA: 'Анталия', ALANYA: 'Алания', KEMER: 'Кемер', BODRUM: 'Бодрум', MARMARIS: 'Мармарис', FETHIYE: 'Фетие', KUSADASI: 'Кушадасъ', DIDIM: 'Дидим', CESME: 'Чешме', IZMIR: 'Измир', DALAMAN: 'Даламан', CANAKKALE: 'Чанаккале' };
+const isoToBg = (d) => (d ? d.split('-').reverse().join('.') : '');
+
+async function renderHomeView() {
+  const box = h('div', null, h('p', { class: 'muted empty' }, 'Зареждане…'));
+  fill($app, header(), box);
+  let r;
+  try {
+    r = await api('api/home');
+  } catch (e) {
+    if (e.message !== '401') toast(e.message, 'bad');
+    return;
+  }
+  drawHome(box, r);
+}
+
+function drawHome(box, r) {
+  const act = async (path, body, msg) => {
+    try {
+      const res = await api(path, body);
+      drawHome(box, res);
+      if (msg) toast(msg);
+      return true;
+    } catch (e) {
+      if (e.message !== '401') toast(e.message, 'bad');
+      return false;
+    }
+  };
+
+  // лентата под търсачката
+  const bText = h('input', { value: r.banner.text, maxlength: '160', placeholder: 'напр. Ранни записвания Лято 2027 – до −25%', 'aria-label': 'Текст на лентата', class: 'h-wide' });
+  const bCode = h('input', { value: r.banner.code, maxlength: '20', placeholder: 'промо код (по желание)', 'aria-label': 'Промо код на лентата', class: 'promo-code h-code' });
+  const bOn = h('input', { type: 'checkbox', checked: r.banner.active });
+  const banner = h('section', { class: 'markup-box' },
+    h('h2', { class: 'set-title' }, 'Лента под търсачката'),
+    h('form', { class: 'promo-form', onsubmit: (e) => { e.preventDefault(); act('api/banner', { text: bText.value, code: bCode.value, active: bOn.checked }, 'Лентата е записана'); } },
+      bText, bCode, h('label', { class: 'inline' }, bOn, ' показвай'), h('button', { class: 'primary', type: 'submit' }, 'Запиши')),
+    h('p', { class: 'muted small' }, 'Цветна лента най-горе на сайта. С промо код до нея има бутон „Използвай кода“.'));
+
+  // промоции
+  const sel = { hotel: null, image: '' };
+  const hq = h('input', { placeholder: 'Хотел: име или H-номер…', 'aria-label': 'Хотел за промоцията', class: 'h-wide' });
+  const hres = h('div', { class: 'picker' });
+  const chosen = h('div', { class: 'h-chosen' });
+  const photos = h('div', { class: 'h-photos' });
+  const title = h('input', { maxlength: '80', placeholder: 'Заглавие, напр. Дете до 12 г. безплатно', 'aria-label': 'Заглавие', class: 'h-wide' });
+  const badge = h('input', { maxlength: '30', placeholder: 'Етикет, напр. −20%', 'aria-label': 'Етикет', class: 'h-badge' });
+  const text = h('textarea', { maxlength: '300', rows: '2', placeholder: 'Кратко описание (по желание)', 'aria-label': 'Описание' });
+  const code = h('input', { maxlength: '20', placeholder: 'промо код (по желание)', 'aria-label': 'Промо код', class: 'promo-code h-code' });
+  const until = h('input', { maxlength: '10', placeholder: 'валидна до дд.мм.гггг', 'aria-label': 'Валидна до', class: 'promo-until' });
+  const choose = async (x) => {
+    sel.hotel = x;
+    sel.image = '';
+    fill(hres);
+    hq.value = '';
+    fill(chosen, h('strong', null, x.name), h('span', { class: 'muted' }, ` · ${x.id} · ${AREA_NAMES[x.area] || x.area}`));
+    fill(photos, h('span', { class: 'muted small' }, 'Снимки…'));
+    try {
+      const p = await api(`api/hotel-photos/${x.id}`);
+      if (!p.photos.length) return fill(photos, h('span', { class: 'muted small' }, 'Хотелът няма снимки на сайта – промоцията ще е без снимка.'));
+      const pickPhoto = (ph, el) => {
+        sel.image = ph.big;
+        for (const b of photos.querySelectorAll('button')) b.classList.toggle('on', b === el);
+      };
+      fill(photos, h('span', { class: 'muted small' }, 'Снимка:'), p.photos.map((ph, i) => {
+        const b = h('button', { type: 'button', class: `h-ph${i === 0 ? ' on' : ''}`, 'aria-label': `Снимка ${i + 1}`, onclick: () => pickPhoto(ph, b) }, h('img', { src: ph.thumb, alt: '' }));
+        return b;
+      }));
+      sel.image = p.photos[0].big;
+    } catch (e) {
+      if (e.message !== '401') fill(photos, h('span', { class: 'error' }, e.message));
+    }
+  };
+  hq.addEventListener('input', debounce(async () => {
+    const q = hq.value.trim();
+    if (q.length < 2) return fill(hres);
+    try {
+      const res = await api(`api/catalog?q=${encodeURIComponent(q)}`);
+      fill(hres, res.hotels.length ? res.hotels.slice(0, 8).map((x) => h('button', { type: 'button', class: 'pick', onclick: () => choose(x) }, h('strong', null, x.name), ` · ${x.id} · ${AREA_NAMES[x.area] || x.area}`)) : h('span', { class: 'muted small' }, 'Няма такъв хотел.'));
+    } catch (e) {
+      if (e.message !== '401') toast(e.message, 'bad');
+    }
+  }, 300));
+  const addForm = h('form', { class: 'promo-add', onsubmit: async (e) => {
+    e.preventDefault();
+    if (!sel.hotel) return toast('Изберете хотел', 'bad');
+    await act('api/promotions', { hotelId: sel.hotel.id, title: title.value, badge: badge.value, text: text.value, code: code.value, until: until.value, image: sel.image }, 'Промоцията е добавена');
+  } },
+  hq, hres, chosen, photos,
+  h('div', { class: 'promo-form' }, title, badge),
+  text,
+  h('div', { class: 'promo-form' }, code, until, h('button', { class: 'primary', type: 'submit' }, 'Добави промоция')));
+
+  const rows = r.promotions.map((p, i) => h('tr', { class: p.live ? '' : 'muted' },
+    h('td', null, p.thumb ? h('img', { class: 'cthumb', src: p.thumb, alt: '' }) : h('div', { class: 'cthumb' })),
+    h('td', null, h('strong', null, p.title), p.badge ? h('span', { class: 'badge s-pending' }, ` ${p.badge}`) : null,
+      h('div', { class: 'muted small' }, `${p.name} · ${AREA_NAMES[p.area] || p.area}`),
+      p.text ? h('div', { class: 'small' }, p.text) : null),
+    h('td', null, p.code ? h('span', { class: 'mono' }, p.code) : h('span', { class: 'muted' }, 'без код'), h('div', { class: 'muted small' }, p.until ? `до ${isoToBg(p.until)}` : 'без срок')),
+    h('td', null, h('span', { class: `badge ${p.live ? 's-confirmed' : 's-cancelled'}` }, p.live ? 'на сайта' : p.active === false ? 'спряна' : 'изтекла')),
+    h('td', { class: 'num' },
+      h('button', { class: 'small-btn', disabled: i === 0, 'aria-label': 'По-нагоре', onclick: () => act(`api/promotions/${p.id}/up`, {}) }, '↑'), ' ',
+      h('button', { class: 'small-btn', disabled: i === r.promotions.length - 1, 'aria-label': 'По-надолу', onclick: () => act(`api/promotions/${p.id}/down`, {}) }, '↓'), ' ',
+      h('button', { class: 'small-btn', onclick: () => act(`api/promotions/${p.id}/${p.active === false ? 'on' : 'off'}`, {}) }, p.active === false ? 'Пусни' : 'Спри'), ' ',
+      h('button', { class: 'small-btn danger', onclick: () => confirm(`Да изтрия ли промоцията „${p.title}“?`) && act(`api/promotions/${p.id}/delete`, {}, 'Изтрита') }, 'Изтрий'))));
+  const promos = h('section', { class: 'markup-box' },
+    h('h2', { class: 'set-title' }, 'Промоции'),
+    h('p', { class: 'muted small' }, 'Показват се на началната страница по този ред, а хотелът получава етикет в резултатите и на страницата си. Промоцията не сменя цената сама – отстъпката е в промо кода (ако има) или в цената на оператора.'),
+    addForm,
+    r.promotions.length ? h('table', { class: 'promo-table' }, h('tbody', null, rows)) : h('p', { class: 'muted small' }, 'Още няма промоции.'));
+
+  // контакти
+  const C = [['phone', 'Телефон'], ['viber', 'Viber'], ['whatsapp', 'WhatsApp'], ['email', 'Имейл'], ['address', 'Адрес на офиса'], ['hours', 'Работно време'], ['license', 'Лиценз на туроператор']];
+  const cIn = Object.fromEntries(C.map(([k, l]) => [k, h('input', { value: r.contacts[k] || '', 'aria-label': l, placeholder: l, maxlength: k === 'address' ? '200' : '100' })]));
+  const contacts = h('section', { class: 'markup-box' },
+    h('h2', { class: 'set-title' }, 'Контакти на сайта'),
+    h('form', { class: 'h-contacts', onsubmit: (e) => { e.preventDefault(); act('api/contacts', Object.fromEntries(C.map(([k]) => [k, cIn[k].value])), 'Контактите са записани'); } },
+      C.map(([k, l]) => h('label', null, h('span', { class: 'muted small' }, l), cIn[k])),
+      h('div', null, h('button', { class: 'primary', type: 'submit' }, 'Запиши'))),
+    h('p', { class: 'muted small' }, 'Показват се в долната част на сайта. Празните не се показват.'));
+
+  // снимки на курортите
+  const aSel = h('select', { 'aria-label': 'Курорт' }, Object.entries(AREA_NAMES).map(([k, n]) => h('option', { value: k }, n)));
+  const aUrl = h('input', { placeholder: `${r.siteUrl}/img/…jpg`, 'aria-label': 'Адрес на снимката', class: 'h-wide' });
+  const custom = Object.entries(r.areaImages);
+  const areaImgs = h('section', { class: 'markup-box' },
+    h('h2', { class: 'set-title' }, 'Снимки на курортите'),
+    h('p', { class: 'muted small' }, `По подразбиране е снимката на най-добрия хотел в курорта. Тук може да се сложи друга – от нашия сайт (${r.siteUrl}). Празен адрес връща подразбиращата се.`),
+    h('form', { class: 'promo-form', onsubmit: (e) => { e.preventDefault(); act('api/area-image', { area: aSel.value, url: aUrl.value }, 'Записано'); } }, aSel, aUrl, h('button', { class: 'primary', type: 'submit' }, 'Запиши')),
+    custom.length ? h('ul', { class: 'h-imgs' }, custom.map(([a, u]) => h('li', null, h('img', { src: u, alt: '' }), h('span', null, AREA_NAMES[a] || a),
+      h('button', { class: 'small-btn', onclick: () => act('api/area-image', { area: a, url: '' }, 'Махната') }, 'Махни')))) : null);
+
+  fill(box, banner, promos, contacts, areaImgs);
 }
 
 // ---------- промо кодове ----------

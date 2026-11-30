@@ -16,6 +16,9 @@
   --rq: #fff3d6; --rq-text: #8a5a00;
   --danger: #b42318;
   --radius: 14px;
+  --red: #c6262e; --orange: #f4a339; --teal: #0e8f9a; --navy: #14213d;
+  --promo-text: #b4232b;
+  --tint-o: #fff4e6; --tint-t: #e7f6f7; --tint-b: #eef2fb;
   --shadow: 0 10px 40px rgba(16, 24, 40, .14);
   color-scheme: light;
 }
@@ -25,6 +28,7 @@
     --brand: #e7eaf0; --brand-dark: #ffffff; --brand-text: #11151c; --price: #f1f3f7; --range: #26324a;
     --sea: #17324a; --sea-text: #8cc4f2; --eb: #183522; --eb-text: #8ad8a5; --rq: #3b3016; --rq-text: #f0c96e;
     --danger: #f08b80; --shadow: 0 10px 40px rgba(0, 0, 0, .45);
+    --promo-text: #ff8f86; --tint-o: #2a2116; --tint-t: #122a2c; --tint-b: #182035;
     color-scheme: dark;
   }
 }
@@ -47,7 +51,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* голямата снимка */
 .hero { position: relative; margin: 0 16px; height: 420px; border-radius: 32px; overflow: hidden; background: linear-gradient(160deg, #0b5fa5, #2bb5c9 55%, #f3d9a4); }
-.hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; }
+.hero-img.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .hero-img { transition: none; } }
+.hero-cap { position: absolute; left: 24px; top: 20px; z-index: 1; background: rgba(0, 0, 0, .45); color: #fff; border: 0; border-radius: 999px; padding: 6px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; backdrop-filter: blur(4px); }
+.hero-cap span { font-weight: 400; opacity: .85; }
 
 /* картата с търсенето – върху снимката */
 .search-card { position: relative; z-index: 2; margin: -150px auto 0; max-width: 1080px; background: var(--panel); border-radius: 32px; box-shadow: var(--shadow); padding: 28px 28px 18px; }
@@ -88,31 +96,86 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .form-error { color: var(--danger); min-height: 1.5em; margin: 10px auto 0; max-width: 1080px; padding: 0 28px; }
 
 /* популярни курорти */
-.popular { max-width: 1080px; margin: 18px auto 0; }
-.popular h2 { font-size: 20px; margin: 0 0 12px; }
-.popular-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
-.resort { display: grid; gap: 2px; text-align: left; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); cursor: pointer; transition: box-shadow .15s, border-color .15s; }
-.resort:hover { border-color: var(--accent); box-shadow: 0 4px 16px rgba(16, 24, 40, .08); }
-.resort strong { font-size: 16px; }
-.resort span { color: var(--muted); font-size: 13px; }
+/* лента под търсачката */
+.banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; margin: 16px auto 0; max-width: 1080px; padding: 12px 18px; border-radius: 16px; background: linear-gradient(90deg, var(--red), #e0562b 55%, var(--orange)); color: #fff; font-weight: 700; text-align: center; box-shadow: 0 6px 20px rgba(198, 38, 46, .25); }
+.banner-code { background: #fff; color: var(--red); border: 0; border-radius: 999px; padding: 6px 14px; font-weight: 800; cursor: pointer; }
+.banner-code.on { background: rgba(255, 255, 255, .22); color: #fff; cursor: default; }
 
-/* популярни хотели (от админа) */
-.ph-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-.ph { display: grid; grid-template-rows: auto 1fr; padding: 0; text-align: left; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; cursor: pointer; color: inherit; font: inherit; transition: box-shadow .15s, border-color .15s; }
-.ph:hover { border-color: var(--accent); box-shadow: 0 4px 16px rgba(16, 24, 40, .08); }
-.ph:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ph-photo { display: block; aspect-ratio: 3 / 2; background: var(--soft); }
-.ph-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.ph-body { display: grid; gap: 3px; padding: 10px 14px 12px; }
-.ph-name { font-size: 15px; line-height: 1.3; }
-.ph-area { color: var(--muted); font-size: 13px; }
-.ph-area small { font-size: 12px; }
-.popular + .popular { margin-top: 26px; }
-@media (max-width: 560px) {
-  .ph-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .ph-body { padding: 8px 10px 10px; }
-  .ph-name { font-size: 14px; }
+/* началната страница: цветни ленти */
+.home { margin-top: 34px; }
+.band { padding: 44px 0; }
+.band-promo { background: var(--tint-o); }
+.band-col.c0 { background: var(--tint-t); }
+.band-col.c2 { background: var(--tint-b); }
+.band-why { background: var(--navy); color: #fff; }
+.sec-head { margin-bottom: 18px; }
+.sec-head h2 { margin: 0; font-size: 26px; line-height: 1.2; display: flex; align-items: center; gap: 10px; }
+.sec-head h2::before { content: ''; flex: none; width: 6px; height: 26px; border-radius: 3px; background: linear-gradient(var(--orange), var(--red)); }
+.sec-head p { margin: 6px 0 0 16px; color: var(--muted); }
+.band-why .sec-head h2 { color: #fff; }
+
+.promo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.pcard { background: var(--panel); border-radius: 18px; overflow: hidden; box-shadow: 0 6px 22px rgba(16, 24, 40, .08); display: grid; grid-template-rows: auto 1fr; }
+.pcard-img { position: relative; display: block; width: 100%; padding: 0; border: 0; aspect-ratio: 16 / 10; background: var(--soft); cursor: pointer; overflow: hidden; }
+.pcard-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+.pcard:hover .pcard-img img { transform: scale(1.05); }
+.ribbon { position: absolute; left: 12px; top: 12px; z-index: 1; background: var(--red); color: #fff; font-weight: 800; font-size: 14px; padding: 4px 12px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.pcard-body { padding: 14px 16px 16px; display: grid; gap: 6px; align-content: start; }
+.pcard-body h3 { margin: 0; font-size: 18px; color: var(--promo-text); line-height: 1.3; }
+.pcard-text { margin: 0; color: var(--muted); font-size: 14px; }
+.pcard-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
+.pcard-foot .primary { margin-left: auto; }
+.small { font-size: 13px; }
+.code-chip { border: 1.5px dashed var(--orange); color: var(--text); background: var(--tint-o); border-radius: 8px; padding: 2px 10px; font-weight: 800; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+
+.area-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.area-card { position: relative; border: 0; padding: 0; border-radius: 18px; overflow: hidden; aspect-ratio: 4 / 3; cursor: pointer; background: linear-gradient(160deg, #0b5fa5, #2bb5c9 60%, #f3d9a4); color: #fff; text-align: left; }
+.area-card.big { grid-column: span 2; aspect-ratio: 8 / 3; }
+.area-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.area-card:hover img { transform: scale(1.06); }
+.area-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 40%, rgba(0, 0, 0, .65)); }
+.area-txt { position: absolute; left: 16px; bottom: 14px; z-index: 1; display: grid; }
+.area-txt strong { font-size: 22px; text-shadow: 0 1px 6px rgba(0, 0, 0, .4); }
+.area-txt span { font-size: 14px; opacity: .92; }
+
+.hrow-wrap { position: relative; }
+.hrow { display: grid; grid-auto-flow: column; grid-auto-columns: 260px; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 14px; scrollbar-width: thin; }
+.tile { scroll-snap-align: start; }
+.tile-btn { display: grid; align-content: start; width: 100%; height: 100%; padding: 0; border: 0; background: var(--panel); color: var(--text); border-radius: 16px; overflow: hidden; text-align: left; cursor: pointer; box-shadow: 0 4px 16px rgba(16, 24, 40, .08); }
+.tile-img { position: relative; display: block; aspect-ratio: 4 / 3; background: var(--soft); overflow: hidden; }
+.tile-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+.tile-btn:hover .tile-img img { transform: scale(1.05); }
+.tile-score { position: absolute; right: 10px; top: 10px; background: var(--teal); color: #fff; font-weight: 800; border-radius: 10px 10px 10px 2px; padding: 3px 8px; font-size: 14px; }
+.tile-body { display: grid; gap: 4px; padding: 12px 14px 14px; }
+.tile-name { font-size: 15.5px; line-height: 1.3; }
+.tile-meta { color: var(--muted); font-size: 13.5px; }
+.tile-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.chip-tag { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e0f2f1; color: #0b6e77; }
+.t-adults { background: #f3e8ff; color: #6b21a8; }
+.t-slides { background: #e0f2fe; color: #075985; }
+.t-beach, .t-sea, .t-sand { background: #fef3c7; color: #92400e; }
+.t-spa, .t-indoor { background: #dcfce7; color: #166534; }
+.t-kids { background: #ffe4e6; color: #9f1239; }
+.t-alacarte { background: #ffedd5; color: #9a3412; }
+@media (prefers-color-scheme: dark) {
+  .chip-tag { background: rgba(255, 255, 255, .1) !important; color: #e7eaf0 !important; }
 }
+.hrow-btn { position: absolute; top: 34%; z-index: 2; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--text); box-shadow: var(--shadow); font-size: 26px; line-height: 1; cursor: pointer; }
+.hrow-btn.prev { left: -20px; }
+.hrow-btn.next { right: -20px; }
+@media (hover: none) { .hrow-btn { display: none; } }
+
+.why { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.why li { display: grid; gap: 6px; align-content: start; padding: 18px; border-radius: 16px; background: rgba(255, 255, 255, .07); }
+.why strong { font-size: 17px; color: var(--orange); }
+.why span { color: rgba(255, 255, 255, .85); font-size: 14.5px; }
+
+/* страницата на хотела: без дати, промоция */
+.pick-dates { display: grid; justify-items: start; gap: 10px; padding: 20px; border-radius: 16px; background: var(--tint-o); }
+.pick-dates p { margin: 0; }
+.h-promo { display: grid; gap: 6px; justify-items: start; padding: 12px; border-radius: 12px; background: var(--tint-o); margin-bottom: 10px; }
+.h-promo .ribbon { position: static; }
+.promo-line { color: var(--promo-text); font-weight: 700; font-size: 14px; margin-top: 4px; }
 
 /* прозорчета под сегментите */
 .pop { position: absolute; top: calc(100% + 10px); z-index: 20; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
@@ -277,7 +340,17 @@ button.link { background: none; border: 0; color: var(--sea-text); padding: 8px 
 .tag.rq { background: var(--rq); color: var(--rq-text); }
 .price { font-weight: 700; font-size: 17px; color: var(--price); white-space: nowrap; }
 .more { text-align: center; margin: 18px 0; }
-.foot { color: var(--muted); font-size: 13px; padding-top: 12px; padding-bottom: 28px; }
+.foot { background: #0b1529; color: rgba(255, 255, 255, .8); padding: 34px 0 26px; }
+.foot-in { display: grid; grid-template-columns: 1fr 2fr; gap: 14px 30px; }
+.foot-brand strong { color: #fff; font-size: 18px; }
+.foot-brand p { margin: 4px 0 0; }
+.foot-contacts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 20px; }
+.foot-contacts li { display: grid; }
+.foot-contacts span { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--orange); }
+.foot-contacts a { color: #fff; }
+.foot-note, .foot-copy { grid-column: 1 / -1; margin: 0; font-size: 13px; }
+.foot-copy { opacity: .6; }
+.list-layout, .hotel-page { margin-bottom: 30px; }
 
 /* удобства (от описанието на сайта) */
 .amen { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; color: var(--text); }
@@ -342,7 +415,7 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
 
 /* изгледи: на страницата на хотела няма голямата снимка и списъка */
 .hotel-page { padding-bottom: 20px; }
-.view-hotel .hero, .view-hotel #popular, .view-hotel #popular-hotels, .view-hotel #status, .view-hotel #list, .view-hotel .perks { display: none !important; }
+.view-hotel .hero, .view-hotel #home, .view-hotel #status, .view-hotel #list, .view-hotel .perks { display: none !important; }
 .view-hotel .card-foot { margin-top: 10px; justify-content: flex-end; }
 .view-hotel .search-card { margin-top: 12px; padding: 14px; border-radius: 24px; box-shadow: 0 4px 18px rgba(16, 24, 40, .08); }
 
@@ -477,7 +550,20 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
   .hotel.with-photo { grid-template-columns: 1fr; gap: 12px; }
   .photo { aspect-ratio: 16 / 9; }
 }
+@media (max-width: 900px) {
+  .area-grid { grid-template-columns: repeat(2, 1fr); }
+  .area-card.big { aspect-ratio: 16 / 9; }
+  .why { grid-template-columns: 1fr 1fr; }
+  .foot-in { grid-template-columns: 1fr; }
+  .band { padding: 30px 0; }
+  .sec-head h2 { font-size: 22px; }
+}
 @media (max-width: 560px) {
+  .why { grid-template-columns: 1fr; }
+  .hrow { grid-auto-columns: 78%; }
+  .promo-grid { grid-template-columns: 1fr; }
+  .area-card.big { grid-column: span 2; }
+  .hero-cap { left: 12px; top: 12px; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .h-mini { grid-template-columns: 1fr; }
   .h-mini-map { width: 100%; height: 140px; }
   .md-card { grid-template-columns: 1fr auto; }

@@ -116,6 +116,29 @@ class ContentStore {
     return { image: s.photos[0] ? s.photos[0].thumb : null, photos: s.photos.length, rating: s.rating, reviews: s.reviews, siteUrl: s.url, amenities: top, amenityKeys: am.map((a) => a.key) };
   }
 
+  // Хотелите от каталога със страница на сайта (за началната страница)
+  hotelIds() {
+    this.maybeReload();
+    return [...this.byHotel.keys()];
+  }
+
+  // Накратко за началната страница: първата снимка, брой снимки, оценка, удобства, текст на описанието
+  summary(hotelId) {
+    this.maybeReload();
+    const s = this.byHotel.get(hotelId);
+    if (!s) return null;
+    const p = s.photos[0];
+    return {
+      big: p ? p.big : null,
+      thumb: p ? p.thumb : null,
+      photos: s.photos.length,
+      rating: s.rating,
+      reviews: s.reviews,
+      amenityKeys: amenitiesOf(s).map((a) => a.key),
+      text: (s.sections || []).map((x) => `${x.title}\n${x.text}`).join('\n'),
+    };
+  }
+
   // Координатите от картата на страницата в сайта (за src/catalog/geo.js)
   geo(hotelId) {
     this.maybeReload();
