@@ -3,6 +3,8 @@
 // 2 възрастни) в най-големите курорти и пази най-изгодните 4–5* хотели със снимки на нашия сайт.
 // На сайта цената е „от … €, проверена на …“ – при клик се търси наново, така че клиентът вижда цената на живо.
 // data/hot.json: { at, ms, dates: [{ date, nights, adults }], items: [...], errors: { 'SIDE 2027-06-12': '…' } }
+// Датите и хотелите може да се изберат в админа (settings.hotDates): за дата с избрани хотели се търсят точно те
+// и се показват в този ред; дата без хотели – най-евтините автоматично; без дати в админа – автоматичните дати.
 // Търсенията са едно след друго (лимитът на Summer Tour е общ с TC Prices).
 const fs = require('fs');
 const path = require('path');
@@ -41,8 +43,8 @@ class HotDeals {
   /**
    * @param searchable (h) => дали хотелът може да се търси (курортът не е скрит, има активен оператор)
    */
-  constructor({ file, engine, catalog, content = null, searchable = () => true, log = console }) {
-    Object.assign(this, { file, engine, catalog, content, searchable, log });
+  constructor({ file, engine, catalog, content = null, settings = null, searchable = () => true, log = console }) {
+    Object.assign(this, { file, engine, catalog, content, settings, searchable, log });
     this.running = false;
     this.progress = null;
     this.data = { at: null, ms: 0, dates: [], items: [], errors: {} };
@@ -83,6 +85,29 @@ class HotDeals {
     return out;
   }
 
+  // Избран от админа хотел: показва се и без снимка, и по запитване (служителят го е избрал)
+  chosen(result, params) {
+    const h = result.hotels[0];
+    if (!h || !h.options.length) return null;
+    const ch = this.catalog.get(h.hotelId);
+    if (!ch || !this.searchable(ch)) return null;
+    const best = h.options.find((o) => o.available) || h.options[0];
+    const s = this.content ? this.content.summary(h.hotelId) : null;
+    return {
+      hotelId: h.hotelId, url: hotelPath(ch), name: h.name, area: h.area, stars: h.stars, image: s ? s.big : null, thumb: s ? s.thumb : null, rating: (s && s.rating) || null, reviews: (s && s.reviews) || 0,
+      date: params.date, nights: params.nights, adults: params.adults,
+      price: best.price, currency: best.currency, eb: best.eb || 0, room: best.room, boardLabel: best.boardLabel, available: best.available,
+    };
+  }
+
+  // Какво се търси: датите от админа (само бъдещите), иначе автоматичните
+  plan() {
+    const today = sofiaToday();
+    const own = ((this.settings && this.settings.hotDates) || []).filter((d) => d.date > today);
+    if (own.length) return own.map((d) => ({ date: d.date, nights: d.nights, adults: d.adults, label: d.label || '', hotels: d.hotels || [] }));
+    return seasonDates().map((date) => ({ date, nights: NIGHTS, adults: ADULTS, label: '', hotels: [] }));
+  }
+
   // Най-евтините, най-много PER_AREA от курорт; при равна цена – по-голямото ранно записване и повече звезди
   pick(list) {
     const sorted = [...list].sort((a, b) => a.price - b.price || b.eb - a.eb || b.stars - a.stars);
@@ -97,8 +122,8 @@ class HotDeals {
     return out;
   }
 
-  /** Търси наново (нощем или от админа). false – вече върви */
-  async run({ dates = seasonDates(), areas = this.areas() } = {}) {
+  /** Търси наново (нощем или от админа). false – вече върви. dates – само за тестове (автоматичен режим) */
+  async run({ dates, plan = dates ? dates.map((date) => ({ date, nights: NIGHTS, adults: ADULTS, label: '', hotels: [] })) : this.plan(), areas = this.areas() } = {}) {
     if (this.running) return false;
     this.running = true;
     const t0 = Date.now();
@@ -106,11 +131,31 @@ class HotDeals {
     const errors = {};
     try {
       let done = 0;
-      for (const date of dates) {
-        const params = { date, nights: NIGHTS, adults: ADULTS, childAges: [] };
+      const total = plan.reduce((n, d) => n + (d.hotels.length || areas.length), 0);
+      for (const d of plan) {
+        const { date } = d;
+        const params = { date, nights: d.nights, adults: d.adults, childAges: [] };
+        const key = `${date}|${d.nights}|${d.adults}`;
+        if (d.hotels.length) {
+          // избраните от админа – в техния ред
+          for (const id of d.hotels) {
+            this.progress = { done: done++, total, now: `${id} ${date}` };
+            const ch = this.catalog.get(id);
+            if (!ch || !this.searchable(ch)) continue;
+            try {
+              const r = await this.engine.searchHotel(id, params, { force: true });
+              const x = this.chosen(r, params);
+              if (x) items.push({ ...x, key });
+            } catch (e) {
+              errors[`${id} ${date}`] = e.message;
+              this.log.warn(`[горещи] ${id} ${date}: ${e.message}`);
+            }
+          }
+          continue;
+        }
         const all = [];
         for (const area of areas) {
-          this.progress = { done: done++, total: dates.length * areas.length, now: `${area} ${date}` };
+          this.progress = { done: done++, total, now: `${area} ${date}` };
           try {
             const r = await this.engine.searchArea(area, params, { force: true });
             for (const [op, e] of Object.entries(r.errors || {})) this.log.warn(`[горещи] ${area} ${date} ${op}: ${e}`);
@@ -120,11 +165,11 @@ class HotDeals {
             this.log.warn(`[горещи] ${area} ${date}: ${e.message}`);
           }
         }
-        items.push(...this.pick(all));
+        items.push(...this.pick(all).map((x) => ({ ...x, key, available: true })));
       }
-      this.data = { at: new Date().toISOString(), ms: Date.now() - t0, dates: dates.map((date) => ({ date, nights: NIGHTS, adults: ADULTS })), items, errors };
+      this.data = { at: new Date().toISOString(), ms: Date.now() - t0, dates: plan.map((d) => ({ key: `${d.date}|${d.nights}|${d.adults}`, date: d.date, nights: d.nights, adults: d.adults, label: d.label, chosen: d.hotels.length > 0 })), items, errors };
       this.save();
-      this.log.info(`[горещи] ${items.length} хотела за ${dates.length} дати в ${areas.join(', ')} за ${Math.round((Date.now() - t0) / 1000)} сек`);
+      this.log.info(`[горещи] ${items.length} хотела за ${plan.length} дати за ${Math.round((Date.now() - t0) / 1000)} сек`);
       return true;
     } finally {
       this.running = false;
@@ -140,14 +185,17 @@ class HotDeals {
   /** За сайта: само бъдещи дати и хотели, които още могат да се търсят */
   view() {
     const today = sofiaToday();
-    const dates = this.data.dates.filter((d) => d.date > today);
-    const ok = new Set(dates.map((d) => d.date));
-    const items = this.data.items.filter((x) => ok.has(x.date) && this.catalog.get(x.hotelId) && this.searchable(this.catalog.get(x.hotelId)));
-    return { at: this.data.at, dates: dates.filter((d) => items.some((x) => x.date === d.date)), items };
+    // по-старите записи са без key – по датата (7 нощувки, 2 възрастни)
+    const keyOf = (x) => x.key || `${x.date}|${x.nights || NIGHTS}|${x.adults || ADULTS}`;
+    const dates = this.data.dates.filter((d) => d.date > today).map((d) => ({ ...d, key: keyOf(d), label: d.label || '' }));
+    const ok = new Set(dates.map((d) => d.key));
+    const items = this.data.items.map((x) => ({ ...x, key: keyOf(x), available: x.available !== false })).filter((x) => ok.has(x.key) && this.catalog.get(x.hotelId) && this.searchable(this.catalog.get(x.hotelId)));
+    return { at: this.data.at, dates: dates.filter((d) => items.some((x) => x.key === d.key)), items };
   }
 
   status() {
-    return { at: this.data.at, ms: this.data.ms, items: this.data.items.length, dates: this.data.dates.map((d) => d.date), errors: this.data.errors, running: this.running, progress: this.progress, areas: this.areas() };
+    const own = this.settings ? this.settings.hotDates : [];
+    return { at: this.data.at, ms: this.data.ms, items: this.data.items.length, dates: this.data.dates.map((d) => d.date), errors: this.data.errors, running: this.running, progress: this.progress, areas: this.areas(), auto: !own.some((d) => d.date > sofiaToday()), autoDates: seasonDates() };
   }
 }
 

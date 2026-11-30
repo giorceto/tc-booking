@@ -15,6 +15,7 @@
 //   GET  /admin/api/home                      промоции, лента, контакти, снимки на курортите (началната страница)
 //   POST /admin/api/promotions, /promotions/:id/on|off|delete|up|down, /banner, /contacts, /area-image
 //   GET  /admin/api/hot, POST /admin/api/hot/run|on|off      „Горещи цени“
+//   POST /admin/api/hot/dates, /hot/dates/:id/delete, /hot/dates/:id/hotels { hotelId, action }
 //
 // Страницата ползва само относителни адреси – работи и зад Caddy с handle_path (напр. /booking/admin/).
 const fs = require('fs');
@@ -76,6 +77,9 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     ['GET', /^\/admin\/api\/hotel-photos\/(H\d+)$/, hotelPhotos],
     ['GET', /^\/admin\/api\/hot$/, hotStatus],
     ['POST', /^\/admin\/api\/hot\/(run|on|off)$/, hotAction],
+    ['POST', /^\/admin\/api\/hot\/dates$/, hotDateAdd],
+    ['POST', /^\/admin\/api\/hot\/dates\/(D[a-z0-9]{3,20})\/delete$/, hotDateDelete],
+    ['POST', /^\/admin\/api\/hot\/dates\/(D[a-z0-9]{3,20})\/hotels$/, hotDateHotels],
     ['POST', /^\/admin\/api\/areas\/([A-Z ]{2,40})$/, areaSet],
     ['GET', /^\/admin\/api\/popular$/, popularList],
     ['POST', /^\/admin\/api\/popular$/, popularAdd],
@@ -510,7 +514,37 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
   // „Горещи цени“: кога е търсено, колко хотела, дали са на сайта; „Обнови сега“
   function hotStatus() {
     if (!hot || !settings) throw new HttpError(404, 'Горещите цени не са включени');
-    return { ...hot.status(), enabled: settings.hotEnabled };
+    // датите от админа с имената на хотелите (plan); празно – автоматично
+    const plan = settings.hotDates.map((d) => ({ ...d, hotels: d.hotels.map((id) => {
+      const h = catalog && catalog.get(id);
+      return { id, name: h ? h.name : '(няма го в каталога)', area: h ? h.area : '' };
+    }) }));
+    return { ...hot.status(), enabled: settings.hotEnabled, plan };
+  }
+
+  function hotDateAdd({ body, user }) {
+    if (!hot || !settings) throw new HttpError(404, 'Горещите цени не са включени');
+    const d = bad(() => settings.addHotDate(body || {}));
+    log.info(`[admin] ${user}: дата за горещите цени ${d.date}, ${d.nights} нощ., ${d.adults} възр.${d.label ? ` „${d.label}“` : ''}`);
+    return hotStatus();
+  }
+
+  function hotDateDelete({ match, user }) {
+    if (!hot || !settings) throw new HttpError(404, 'Горещите цени не са включени');
+    bad(() => settings.removeHotDate(match[1]));
+    log.info(`[admin] ${user}: изтрита дата за горещите цени ${match[1]}`);
+    return hotStatus();
+  }
+
+  function hotDateHotels({ match, body, user }) {
+    if (!hot || !settings) throw new HttpError(404, 'Горещите цени не са включени');
+    const b = body || {};
+    const action = ['add', 'delete', 'up', 'down'].includes(b.action) ? b.action : 'add';
+    const id = String(b.hotelId || '').toUpperCase();
+    if (action === 'add' && !(catalog && catalog.get(id))) throw new HttpError(400, 'Изберете хотел от каталога');
+    bad(() => settings.hotDateHotel(match[1], id, action));
+    log.info(`[admin] ${user}: горещи цени ${match[1]} ${action} ${id}`);
+    return hotStatus();
   }
 
   function hotAction({ match, user }) {

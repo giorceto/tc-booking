@@ -1529,28 +1529,31 @@ function goDeal(x) {
 function hotBand(hot) {
   const body = h('div');
   const tabs = h('div', { class: 'hot-tabs', role: 'tablist', 'aria-label': 'Дати' });
+  // раздел = дата (key: дата|нощувки|възрастни); надписът от админа или месецът
+  const keyOf = (x) => x.key || x.date;
   const draw = (sel) => {
     HOME.hotDate = sel;
     fill(tabs, hot.dates.map((d) => h('button', {
-      type: 'button', role: 'tab', class: `hot-tab${d.date === sel ? ' on' : ''}`, 'aria-selected': String(d.date === sel), onclick: () => draw(d.date),
-    }, h('strong', null, MONTHS[Number(d.date.slice(5, 7)) - 1]), h('span', null, `${day(d.date).slice(0, 5)} – ${day(addDays(d.date, d.nights)).slice(0, 5)}`))));
-    fill(body, scroller(hot.items.filter((x) => x.date === sel).map((x) => h('article', { class: 'tile' },
+      type: 'button', role: 'tab', class: `hot-tab${keyOf(d) === sel ? ' on' : ''}`, 'aria-selected': String(keyOf(d) === sel), onclick: () => draw(keyOf(d)),
+    }, h('strong', null, d.label || MONTHS[Number(d.date.slice(5, 7)) - 1]), h('span', null, `${day(d.date).slice(0, 5)} – ${day(addDays(d.date, d.nights)).slice(0, 5)}`))));
+    fill(body, scroller(hot.items.filter((x) => keyOf(x) === sel).map((x) => h('article', { class: 'tile' },
       h('a', { class: 'tile-btn', href: `${x.url}?date=${x.date}&nights=${x.nights}&adults=${x.adults}`, 'aria-label': `${x.name}, от ${money(x.price, x.currency)}`, onclick: spa(() => goDeal(x)) },
         h('span', { class: 'tile-img' }, x.image ? h('img', { src: x.image, alt: '', loading: 'lazy', decoding: 'async' }) : null,
           x.eb ? h('span', { class: 'tile-eb' }, `ранно записване −${x.eb}%`) : null,
+          x.available === false ? h('span', { class: 'tile-rq' }, 'по запитване') : null,
           x.rating ? h('span', { class: 'tile-score' }, x.rating.toFixed(1)) : null),
         h('span', { class: 'tile-body' },
           h('strong', { class: 'tile-name' }, x.name),
           h('span', { class: 'tile-meta' }, starStr(x.stars), ` ${areaName(x.area)}`),
           h('span', { class: 'tile-board' }, x.boardLabel),
-          h('span', { class: 'tile-price' }, h('small', null, 'от '), h('strong', null, money(x.price, x.currency)), h('small', null, ` · ${plural(x.nights, 'нощувка', 'нощувки')}, двама`))))))));
+          h('span', { class: 'tile-price' }, h('small', null, 'от '), h('strong', null, money(x.price, x.currency)), h('small', null, ` · ${plural(x.nights, 'нощувка', 'нощувки')}, ${x.adults === 2 ? 'двама' : pax(x.adults, 0)}`))))))));
   };
-  const first = hot.dates.some((d) => d.date === HOME.hotDate) ? HOME.hotDate : hot.dates[0].date;
+  const first = hot.dates.some((d) => keyOf(d) === HOME.hotDate) ? HOME.hotDate : keyOf(hot.dates[0]);
   draw(first);
   return h('section', { class: 'band band-hot', 'aria-labelledby': 'h-hot' },
     h('div', { class: 'wrap' },
       h('div', { class: 'sec-head' }, h('h2', { id: 'h-hot' }, 'Горещи цени'),
-        h('p', null, `Най-ниските цени за лятото, проверени на ${day(hot.at.slice(0, 10))}. С клик проверяваме цената на живо.`)),
+        h('p', null, `Цени, проверени на ${day(hot.at.slice(0, 10))}. С клик проверяваме цената на живо.`)),
       tabs, body));
 }
 
@@ -1569,10 +1572,14 @@ function hotelTile(x) {
 function scroller(items) {
   const row = h('div', { class: 'hrow', tabindex: '0', role: 'group' }, items);
   const by = (d) => () => row.scrollBy({ left: d * row.clientWidth * 0.9, behavior: reduceMotion() ? 'auto' : 'smooth' });
-  return h('div', { class: 'hrow-wrap' },
+  // стрелките – само когато има какво да се плъзга
+  const wrap = h('div', { class: 'hrow-wrap' });
+  new ResizeObserver(() => wrap.classList.toggle('fits', row.scrollWidth <= row.clientWidth + 2)).observe(row);
+  fill(wrap,
     h('button', { type: 'button', class: 'hrow-btn prev', 'aria-label': 'Назад', onclick: by(-1) }, '‹'),
     row,
     h('button', { type: 'button', class: 'hrow-btn next', 'aria-label': 'Напред', onclick: by(1) }, '›'));
+  return wrap;
 }
 
 function renderHome() {

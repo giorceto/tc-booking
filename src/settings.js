@@ -9,11 +9,12 @@
 //   banner      – лентата под търсачката: { text, code, active }
 //   areaImages  – снимка на курорт на началната страница: { SIDE: 'https://www.tours-club.com/…' }
 //   hotEnabled  – „Горещи цени“ на началната страница (по подразбиране да)
+//   hotDates    – датите за „Горещи цени“ от админа: [{ id, date, nights, adults, label, hotels: [H…] }]; празно – автоматично
 const fs = require('fs');
 const path = require('path');
 const { promoValid, normCode } = require('./promo');
 
-const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {}, hotEnabled: true };
+const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {}, hotEnabled: true, hotDates: [] };
 const MAX_POPULAR = 12;
 const CONTACT_FIELDS = ['phone', 'viber', 'whatsapp', 'email', 'address', 'hours', 'license'];
 
@@ -204,6 +205,64 @@ class Settings {
   setHotEnabled(on) {
     this.data.hotEnabled = Boolean(on);
     this.save();
+  }
+
+  // ---------- дати и хотели за „Горещи цени“ ----------
+  get hotDates() {
+    return this.data.hotDates || [];
+  }
+
+  addHotDate(d) {
+    const { parseDate } = require('./promotions');
+    const date = parseDate(d && d.date);
+    if (!date) throw new Error('Дата на настаняване: дд.мм.гггг');
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Sofia' });
+    if (date <= today) throw new Error('Датата трябва да е в бъдещето');
+    const nights = Number(d.nights || 7);
+    const adults = Number(d.adults || 2);
+    if (!Number.isInteger(nights) || nights < 1 || nights > 30) throw new Error('Нощувки: от 1 до 30');
+    if (!Number.isInteger(adults) || adults < 1 || adults > 6) throw new Error('Възрастни: от 1 до 6');
+    if (this.hotDates.length >= 8) throw new Error('Най-много 8 дати');
+    if (this.hotDates.some((x) => x.date === date && x.nights === nights && x.adults === adults)) throw new Error('Тази дата вече я има');
+    const rec = { id: `D${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, date, nights, adults, label: String(d.label || '').replace(/\s+/g, ' ').trim().slice(0, 30), hotels: [] };
+    this.data.hotDates = [...this.hotDates, rec].sort((a, b) => a.date.localeCompare(b.date));
+    this.save();
+    return rec;
+  }
+
+  hotDate(id) {
+    const d = this.hotDates.find((x) => x.id === id);
+    if (!d) throw new Error('Няма такава дата');
+    return d;
+  }
+
+  removeHotDate(id) {
+    this.hotDate(id);
+    this.data.hotDates = this.hotDates.filter((x) => x.id !== id);
+    this.save();
+  }
+
+  // хотелите за датата: add | delete | up | down (на сайта са в този ред)
+  hotDateHotel(id, hotelId, action) {
+    const d = this.hotDate(id);
+    const h = String(hotelId || '').toUpperCase();
+    const i = d.hotels.indexOf(h);
+    if (action === 'add') {
+      if (!/^H\d+$/.test(h)) throw new Error('Невалиден хотел');
+      if (i >= 0) throw new Error(`${h} вече е избран за тази дата`);
+      if (d.hotels.length >= 12) throw new Error('Най-много 12 хотела за дата');
+      d.hotels.push(h);
+    } else {
+      if (i < 0) throw new Error('Хотелът не е избран за тази дата');
+      if (action === 'delete') d.hotels.splice(i, 1);
+      else {
+        const j = action === 'up' ? i - 1 : i + 1;
+        if (j < 0 || j >= d.hotels.length) return d;
+        [d.hotels[i], d.hotels[j]] = [d.hotels[j], d.hotels[i]];
+      }
+    }
+    this.save();
+    return d;
   }
 
   isHidden(area) {
