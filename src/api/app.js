@@ -132,7 +132,7 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
     res.setHeader('Cache-Control', 'no-store');
     if (admin && (url.pathname === '/admin' || url.pathname.startsWith('/admin/'))) return admin(req, res, url);
     if ((req.method === 'GET' || req.method === 'HEAD') && SEO_PATH.test(url.pathname)) {
-      const ver = settings ? settings.version || 0 : 0;
+      const ver = `${settings ? settings.version || 0 : 0}|${catalog.data.updatedAt || ''}`; // и след промяна в каталога (звезди, сливане)
       if (ver !== seoVer) {
         seo.clear();
         seoVer = ver;
@@ -225,7 +225,7 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
   let homeCache = null;
   function home() {
     // и след ново търсене на горещите цени
-    const ver = `${settings ? settings.version || 0 : 0}|${hot ? hot.data.at : ''}`;
+    const ver = `${settings ? settings.version || 0 : 0}|${hot ? hot.data.at : ''}|${catalog.data.updatedAt || ''}`;
     if (!homeCache || homeCache.ver !== ver || Date.now() - homeCache.at > homeTtlMs) {
       const body = settings
         ? buildHome({ catalog, content, settings, searchable, hotelsOf: (op) => engine.supplierHotels(op), trusted: (l) => engine.trusted(l), heroImage: SITE_HERO })

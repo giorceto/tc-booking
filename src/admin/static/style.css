@@ -151,6 +151,10 @@ form.login.pw { margin-top: 30px; }
 .hd-hotels li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .hd-acts { display: inline-flex; gap: 4px; }
 
+/* каталог: звезди на ръка */
+.kstars { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--muted); }
+.kstars select { width: auto; font-size: 12.5px; padding: 2px 6px; }
+
 /* каталог: възможни дубликати */
 .dups:empty { display: none; }
 .dups { margin: 0 20px 12px; padding: 10px 14px; border: 1px solid var(--pending); border-radius: 8px; background: var(--pending-bg); }

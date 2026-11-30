@@ -579,10 +579,28 @@ function catalogCard(x) {
       x.thumb ? h('img', { class: 'cthumb', src: x.thumb, alt: '', loading: 'lazy' }) : h('div', { class: 'cthumb' }),
       h('div', null,
         h('strong', null, x.name, x.stars ? ` ${'★'.repeat(x.stars)}` : ''),
-        h('div', { class: 'muted small' }, `${x.id} · ${x.area}`, x.siteUrl ? [' · ', h('a', { href: x.siteUrl, target: '_blank', rel: 'noopener' }, 'на сайта ↗')] : null)),
+        h('div', { class: 'muted small' }, `${x.id} · ${x.area}`, x.siteUrl ? [' · ', h('a', { href: x.siteUrl, target: '_blank', rel: 'noopener' }, 'на сайта ↗')] : null),
+        starsSelect(x)),
       h('span', { class: 'spacer' }),
       checks.length > 1 ? h('button', { onclick: () => confirm('Всички връзки за проверка в този хотел са верни?') && act('confirm', checks.map((l) => l.op)) }, 'Всички са верни') : null),
     h('table', { class: 'ktable' }, h('tbody', null, rows)));
+}
+
+// Звездите на хотела: автоматично (от категорията при операторите) или на ръка 1–5 – на ръка не се презаписват нощем
+function starsSelect(x) {
+  const auto = x.starsManual ? 'автоматично' : `автоматично (${x.stars ? `${x.stars}★` : 'няма'}${x.cat && !/^\d\*?$/.test(x.cat) ? `, ${x.cat}` : ''})`;
+  const sel = h('select', { 'aria-label': `Звезди на ${x.name}`, onchange: async () => {
+    try {
+      await api(`api/catalog/${x.id}/stars`, { stars: sel.value });
+      toast(sel.value ? `Звезди: ${sel.value}★ (на ръка)` : 'Звездите са автоматични');
+      loadCatalog();
+    } catch (e) {
+      if (e.message !== '401') toast(e.message, 'bad');
+    }
+  } },
+  h('option', { value: '', selected: !x.starsManual }, auto),
+  [5, 4, 3, 2, 1].map((n) => h('option', { value: String(n), selected: x.starsManual && x.stars === n }, `${'★'.repeat(n)} ${n} – на ръка`)));
+  return h('label', { class: 'kstars small' }, 'Звезди: ', sel);
 }
 
 // Избор на хотел от каталога, към който да се премести връзката
