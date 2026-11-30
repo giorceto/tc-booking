@@ -387,18 +387,16 @@ button.link { background: none; border: 0; color: var(--sea-text); padding: 8px 
 .foot-brand > strong { color: #fff; font-size: 18px; }
 .foot-contacts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 14.5px; }
 .foot-contacts small { color: rgba(255, 255, 255, .6); font-size: 12.5px; }
-.foot-offices { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px 24px; font-size: 13.5px; }
-.foot-offices li { display: grid; gap: 2px; align-content: start; }
-.foot-offices strong { color: #fff; font-size: 14.5px; }
-.foot-offices li > a[target] { color: rgba(255, 255, 255, .75); }
+.foot-offices { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 14px; }
+.foot-offices li { display: flex; gap: 8px; align-items: baseline; }
+.foot-offices span { color: rgba(255, 255, 255, .6); }
 .foot a[href^="tel:"] { white-space: nowrap; }
 .foot .dot { color: rgba(255, 255, 255, .35); }
 .foot-bottom { display: grid; gap: 6px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 13px; }
 .foot-bottom p { margin: 0; }
 .foot-docs { font-size: 13.5px; }
 .foot-legal, .foot-note { color: rgba(255, 255, 255, .6); }
-@media (max-width: 1000px) and (min-width: 701px) { .foot-offices { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 16px; font-size: 13px; } .foot-offices li { overflow-wrap: anywhere; } }
-@media (max-width: 700px) { .foot-brand { display: grid; gap: 8px; } .foot-contacts { display: grid; } .foot-offices { grid-template-columns: 1fr 1fr; gap: 12px 16px; } .foot-offices li { overflow-wrap: anywhere; } }
+@media (max-width: 700px) { .foot-brand { display: grid; gap: 8px; } .foot-contacts { display: grid; } .foot-offices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; } .foot-offices li { display: grid; gap: 0; } }
 .foot-areas { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 13.5px; }
 .foot-areas a { color: rgba(255, 255, 255, .75); text-decoration: none; }
 .foot-areas a:hover { color: #fff; text-decoration: underline; }

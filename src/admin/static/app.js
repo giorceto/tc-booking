@@ -1008,7 +1008,7 @@ function drawHome(box, r) {
   drawOffices();
   const offices = h('section', { class: 'markup-box' },
     h('h2', { class: 'set-title' }, 'Офиси'),
-    h('p', { class: 'muted small' }, 'В долната част на сайта, в този ред. Адресът води към Google Maps, телефоните и имейлът се натискат. Промените важат след „Запиши офисите“.'),
+    h('p', { class: 'muted small' }, 'В долната част на сайта, в този ред – само градът и първият телефон (сложете първи този, на който да звънят). Промените важат след „Запиши офисите“.'),
     officeBox,
     h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'small-btn', onclick: () => { rowsOf.push({}); drawOffices(); } }, '+ Добави офис'),

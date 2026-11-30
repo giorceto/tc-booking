@@ -1644,14 +1644,13 @@ function telHref(x) {
 }
 
 // Долната част (админ → Начална страница): връзка с нас и офисите горе; фирмените данни и документите – на един ред долу.
-// Във футъра – по един телефон на офис; всички телефони и банковите сметки са на страницата „Контакти“ (contactsUrl).
+// Във футъра – само по един телефон на офис; адресите, имейлите, всички телефони и банковите сметки са на страницата „Контакти“ (contactsUrl).
 function renderFooter() {
   const d = HOME.data || {};
   const c = d.contacts || {};
   const offices = d.offices || [];
   const ext = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener' }, text);
   const sep = (list) => list.flatMap((x, i) => (i ? [h('span', { class: 'dot', 'aria-hidden': 'true' }, ' · '), x] : [x]));
-  const mapUrl = (o) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.city && !o.address.includes(o.city) ? `${o.address}, ${o.city}` : o.address)}`;
   const firstPhone = (list) => String(list || '').split(',').map((x) => x.trim()).find(Boolean);
 
   const quick = [
@@ -1661,13 +1660,10 @@ function renderFooter() {
     !offices.length && c.address ? h('li', null, c.address) : null,
   ].filter(Boolean);
 
-  const officeList = offices.length ? h('ul', { class: 'foot-offices' }, offices.map((o) => {
+  // офисите – само град и телефон; адресите, имейлите и всички телефони са на страницата „Контакти“
+  const officeList = offices.filter((o) => firstPhone(o.phones)).length ? h('ul', { class: 'foot-offices' }, offices.map((o) => {
     const ph = firstPhone(o.phones);
-    return h('li', null,
-      h('strong', null, o.city || o.name),
-      o.address ? ext(mapUrl(o), o.address) : null,
-      ph ? h('a', { href: telHref(ph) }, ph) : null,
-      o.email ? h('a', { href: `mailto:${o.email}` }, o.email) : null);
+    return ph ? h('li', null, h('span', null, o.city || o.name), h('a', { href: telHref(ph) }, ph)) : null;
   })) : null;
 
   const legal = [c.company ? `© ${new Date().getFullYear()} ${c.company}` : `© ${new Date().getFullYear()} Tours Club`, c.eik ? `ЕИК ${c.eik}` : null, c.license ? `Лиценз за туроператор ${c.license}` : null, c.seat ? `Седалище: ${c.seat}` : null].filter(Boolean);
