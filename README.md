@@ -53,6 +53,7 @@ src/
     routes.js            админ на /admin/: вход, резервации, статус, текст за портала на доставчика
     static/              страницата (HTML/JS/CSS без библиотеки)
     translit.js          кирилица -> латиница (паспортния закон) за имената на гостите
+  site/seo.js            страниците за Google: /kurort/…, /hotel/…, sitemap.xml, robots.txt
   site/static/           страницата за търсене и резервация (HTML/JS/CSS без библиотеки; map.js – картата)
   content/
     tcsite.js            чете хотел от нашия сайт: снимки, описание, курорт, оценка
@@ -107,4 +108,5 @@ node scripts/search.js area SIDE 2027-06-15 7 2 --internal   # --internal пок
 | [docs/admin.md](docs/admin.md) | админ – потребители, работа с резервация, сигурност, Caddy |
 | [docs/deploy.md](docs/deploy.md) | качване на busrent.eu/book (`deploy/install.sh`) |
 | [docs/site-content.md](docs/site-content.md) | снимки и описания от нашия сайт, връзване с каталога |
+| [docs/seo.md](docs/seo.md) | страници за Google: курорти, хотели, sitemap.xml, кога се индексира |
 | [docs/lessons-learned.md](docs/lessons-learned.md) | капани и грешки, които вече сме минали |

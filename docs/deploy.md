@@ -72,3 +72,7 @@ curl -s https://busrent.eu/book/api/health
 systemctl disable --now tc-booking
 cp /etc/caddy/Caddyfile.bak-tc-booking-<дата> /etc/caddy/Caddyfile && systemctl reload caddy
 ```
+
+## Собствен домейн (hoteli-turcia.com)
+
+Когато домейнът сочи към сървъра, в `.env` се слагат `PUBLIC_URL=https://hoteli-turcia.com` и `SEO_INDEX=1`, после рестарт. Подробно е в [seo.md](seo.md#кога-google-ще-индексира-сайта). Докато това не е направено, сайтът е скрит от Google (`noindex`).

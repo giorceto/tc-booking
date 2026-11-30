@@ -126,7 +126,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .promo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
 .pcard { background: var(--panel); border-radius: 18px; overflow: hidden; box-shadow: 0 6px 22px rgba(16, 24, 40, .08); display: grid; grid-template-rows: auto 1fr; }
-.pcard-img { position: relative; display: block; width: 100%; padding: 0; border: 0; aspect-ratio: 16 / 10; background: var(--soft); cursor: pointer; overflow: hidden; }
+.pcard-img { position: relative; display: block; text-decoration: none; width: 100%; padding: 0; border: 0; aspect-ratio: 16 / 10; background: var(--soft); cursor: pointer; overflow: hidden; }
 .pcard-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
 .pcard:hover .pcard-img img { transform: scale(1.05); }
 .ribbon { position: absolute; left: 12px; top: 12px; z-index: 1; background: var(--red); color: #fff; font-weight: 800; font-size: 14px; padding: 4px 12px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
@@ -139,7 +139,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .code-chip { border: 1.5px dashed var(--orange); color: var(--text); background: var(--tint-o); border-radius: 8px; padding: 2px 10px; font-weight: 800; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
 
 .area-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-.area-card { position: relative; border: 0; padding: 0; border-radius: 18px; overflow: hidden; aspect-ratio: 4 / 3; cursor: pointer; background: linear-gradient(160deg, #0b5fa5, #2bb5c9 60%, #f3d9a4); color: #fff; text-align: left; }
+.area-card { position: relative; display: block; text-decoration: none; border: 0; padding: 0; border-radius: 18px; overflow: hidden; aspect-ratio: 4 / 3; cursor: pointer; background: linear-gradient(160deg, #0b5fa5, #2bb5c9 60%, #f3d9a4); color: #fff; text-align: left; }
 .area-card.big { grid-column: span 2; aspect-ratio: 8 / 3; }
 .area-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
 .area-card:hover img { transform: scale(1.06); }
@@ -151,7 +151,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .hrow-wrap { position: relative; }
 .hrow { display: grid; grid-auto-flow: column; grid-auto-columns: 260px; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 14px; scrollbar-width: thin; }
 .tile { scroll-snap-align: start; }
-.tile-btn { display: grid; align-content: start; width: 100%; height: 100%; padding: 0; border: 0; background: var(--panel); color: var(--text); border-radius: 16px; overflow: hidden; text-align: left; cursor: pointer; box-shadow: 0 4px 16px rgba(16, 24, 40, .08); }
+.tile-btn { text-decoration: none; display: grid; align-content: start; width: 100%; height: 100%; padding: 0; border: 0; background: var(--panel); color: var(--text); border-radius: 16px; overflow: hidden; text-align: left; cursor: pointer; box-shadow: 0 4px 16px rgba(16, 24, 40, .08); }
 .tile-img { position: relative; display: block; aspect-ratio: 4 / 3; background: var(--soft); overflow: hidden; }
 .tile-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
 .tile-btn:hover .tile-img img { transform: scale(1.05); }
@@ -227,6 +227,9 @@ button.primary { background: var(--brand); color: var(--brand-text); border: 0; 
 button.primary:hover { background: var(--brand-dark); }
 button.primary:disabled { opacity: .45; cursor: default; }
 button.primary.small { padding: 7px 14px; font-size: 14px; }
+a.btn-primary { display: inline-block; background: var(--brand); color: var(--brand-text); border-radius: 999px; padding: 9px 18px; font-weight: 600; text-decoration: none; }
+a.btn-primary:hover { background: var(--brand-dark); }
+a.btn-primary.small { padding: 7px 14px; font-size: 14px; }
 button.secondary { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 10px 22px; cursor: pointer; }
 button.link { background: none; border: 0; color: var(--sea-text); padding: 8px 0 0; cursor: pointer; }
 .cal-foot button.link { padding: 0; }
@@ -359,6 +362,21 @@ button.link { background: none; border: 0; color: var(--sea-text); padding: 8px 
 .foot-contacts span { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--orange); }
 .foot-contacts a { color: #fff; }
 .foot-note, .foot-copy { grid-column: 1 / -1; margin: 0; font-size: 13px; }
+.foot-areas { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 13.5px; }
+.foot-areas a { color: rgba(255, 255, 255, .75); text-decoration: none; }
+.foot-areas a:hover { color: #fff; text-decoration: underline; }
+
+/* страницата на курорт (src/site/seo.js) */
+.seo-area { margin: 30px 0 34px; }
+.seo-area h1 { margin: 0; font-size: 30px; line-height: 1.2; display: flex; align-items: center; gap: 10px; }
+.seo-area h1::before { content: ''; flex: none; width: 6px; height: 30px; border-radius: 3px; background: linear-gradient(var(--orange), var(--red)); }
+.seo-area .sec-head p { max-width: 860px; }
+.seo-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.seo-hotel { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); text-decoration: none; transition: box-shadow .15s, border-color .15s; }
+.seo-hotel:hover { border-color: var(--accent); box-shadow: 0 4px 16px rgba(16, 24, 40, .08); }
+.seo-hotel img, .seo-noimg { width: 96px; height: 70px; object-fit: cover; border-radius: 10px; display: block; background: linear-gradient(160deg, #0b5fa5, #2bb5c9 60%, #f3d9a4); }
+.seo-hotel strong { font-size: 14.5px; line-height: 1.3; }
+.seo-hotel small { color: var(--muted); }
 .foot-copy { opacity: .6; }
 .list-layout, .hotel-page { margin-bottom: 30px; }
 
@@ -431,6 +449,8 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
 
 .crumbs { margin: 12px 0 10px; }
 .crumbs .back { padding: 0; font-weight: 600; }
+.crumbs a.back { color: var(--sea-text); text-decoration: none; }
+.mosaic > span { overflow: hidden; background: var(--soft); }
 
 /* мозайка от снимки */
 .mosaic { position: relative; display: grid; gap: 8px; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 210px 210px; border-radius: 22px; overflow: hidden; }

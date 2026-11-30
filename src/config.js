@@ -58,6 +58,10 @@ module.exports = {
   // Картата на хотелите: адрес на плочките ({z}/{x}/{y}) и надпис за авторските права; MAP_TILES=off – без карта
   MAP_TILES: env.MAP_TILES === 'off' ? '' : env.MAP_TILES || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   MAP_ATTRIBUTION: env.MAP_ATTRIBUTION || '© OpenStreetMap',
+  // Пълният адрес на сайта (за Google: canonical, sitemap.xml), напр. https://hoteli-turcia.com; празно – без тях
+  PUBLIC_URL: (env.PUBLIC_URL || '').replace(/\/+$/, ''),
+  // 1 – Google може да индексира сайта (само на окончателния домейн!); иначе noindex навсякъде
+  SEO_INDEX: env.SEO_INDEX === '1',
   // Голямата снимка най-горе на страницата за търсене (празно – снимката от началото на сайта)
   HERO_IMAGE: env.HERO_IMAGE || undefined,
   // Кога всяка нощ се обновява каталогът от операторите (местно време, hh:mm)
