@@ -662,3 +662,9 @@ body[data-page="info"] .card-foot { margin-top: 10px; justify-content: flex-end;
 .office dl { display: grid; gap: 2px; margin: 0; font-size: 14.5px; }
 .office dt { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin-top: 6px; }
 @media (max-width: 560px) { .legal-dl { grid-template-columns: 1fr; gap: 0; } .legal-dl dd { margin-bottom: 8px; } }
+
+/* клавиатура: полето „Къде?“ няма собствена рамка – рамката е на сегмента */
+.seg.where:focus-within { box-shadow: 0 0 0 2px var(--accent); border-radius: 999px; }
+@media (max-width: 900px) { .seg.where:focus-within { border-radius: 14px; } }
+#hotel h1:focus { outline: none; }
+#hotel h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
