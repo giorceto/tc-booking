@@ -185,7 +185,10 @@ test('админ: обновяване на каталога на ръка – �
   const dir = tmp();
   const catalog = new Catalog(pegasos(dir));
   let runs = 0;
-  const job = { running: false, last: null, async run() { runs++; this.running = true; await new Promise((r) => setTimeout(r, 50)); this.last = { at: 'x', ops: {} }; this.running = false; } };
+  // обновяването свършва, когато тестът каже (finish), а не след N ms – иначе на бавна машина второто натискане идва след края му
+  let finish;
+  const done = new Promise((r) => (finish = r));
+  const job = { running: false, last: null, async run() { runs++; this.running = true; await done; this.last = { at: 'x', ops: {} }; this.running = false; } };
   const users = new Users(path.join(dir, 'u.json'));
   users.add('ana', 'много-тайна-парола');
   const quiet = { info() {}, warn() {}, error() {} };
@@ -202,7 +205,8 @@ test('админ: обновяване на каталога на ръка – �
   const post = async () => (await fetch(base + '/admin/api/catalog/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie }, body: '{}' })).json();
   assert.deepStrictEqual(await post(), { running: true, started: true });
   assert.deepStrictEqual(await post(), { running: true, started: false }, 'второ натискане докато върви – не');
-  await new Promise((r) => setTimeout(r, 80));
+  finish();
+  await new Promise((r) => setImmediate(r));
   const st = await (await fetch(base + '/admin/api/catalog/refresh', { headers: { Cookie } })).json();
   assert.deepStrictEqual(st, { running: false, last: { at: 'x', ops: {} } });
   assert.strictEqual(runs, 1);
