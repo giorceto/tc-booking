@@ -579,10 +579,28 @@ function catalogCard(x) {
       x.thumb ? h('img', { class: 'cthumb', src: x.thumb, alt: '', loading: 'lazy' }) : h('div', { class: 'cthumb' }),
       h('div', null,
         h('strong', null, x.name, x.stars ? ` ${'★'.repeat(x.stars)}` : ''),
-        h('div', { class: 'muted small' }, `${x.id} · ${x.area}`, x.siteUrl ? [' · ', h('a', { href: x.siteUrl, target: '_blank', rel: 'noopener' }, 'на сайта ↗')] : null)),
+        h('div', { class: 'muted small' }, `${x.id} · ${x.area}`, x.siteUrl ? [' · ', h('a', { href: x.siteUrl, target: '_blank', rel: 'noopener' }, 'на сайта ↗')] : null),
+        starsSelect(x)),
       h('span', { class: 'spacer' }),
       checks.length > 1 ? h('button', { onclick: () => confirm('Всички връзки за проверка в този хотел са верни?') && act('confirm', checks.map((l) => l.op)) }, 'Всички са верни') : null),
     h('table', { class: 'ktable' }, h('tbody', null, rows)));
+}
+
+// Звездите на хотела: автоматично (от категорията при операторите) или на ръка 1–5 – на ръка не се презаписват нощем
+function starsSelect(x) {
+  const auto = x.starsManual ? 'автоматично' : `автоматично (${x.stars ? `${x.stars}★` : 'няма'}${x.cat && !/^\d\*?$/.test(x.cat) ? `, ${x.cat}` : ''})`;
+  const sel = h('select', { 'aria-label': `Звезди на ${x.name}`, onchange: async () => {
+    try {
+      await api(`api/catalog/${x.id}/stars`, { stars: sel.value });
+      toast(sel.value ? `Звезди: ${sel.value}★ (на ръка)` : 'Звездите са автоматични');
+      loadCatalog();
+    } catch (e) {
+      if (e.message !== '401') toast(e.message, 'bad');
+    }
+  } },
+  h('option', { value: '', selected: !x.starsManual }, auto),
+  [5, 4, 3, 2, 1].map((n) => h('option', { value: String(n), selected: x.starsManual && x.stars === n }, `${'★'.repeat(n)} ${n} – на ръка`)));
+  return h('label', { class: 'kstars small' }, 'Звезди: ', sel);
 }
 
 // Избор на хотел от каталога, към който да се премести връзката
@@ -979,7 +997,7 @@ function drawHome(box, r) {
 
   // контакти
   const C = [['phone', 'Телефон'], ['viber', 'Viber'], ['whatsapp', 'WhatsApp'], ['email', 'Имейл'], ['emergency', 'Телефон за спешни случаи'], ['hours', 'Работно време (общо)'], ['address', 'Адрес (ако няма офиси по-долу)']];
-  const L = [['company', 'Юридическо име, напр. „… ООД“'], ['eik', 'ЕИК'], ['license', 'Лиценз на туроператор'], ['seat', 'Седалище и адрес на управление'], ['termsUrl', 'Общи условия – адрес (https://…)'], ['privacyUrl', 'Политика за поверителност – адрес (https://…)'], ['cookiesUrl', 'Политика за бисквитките – адрес (https://…)'], ['contactsUrl', 'Страница „Контакти“ – адрес (https://…)']];
+  const L = [['company', 'Юридическо име, напр. „… ООД“'], ['eik', 'ЕИК'], ['license', 'Лиценз на туроператор'], ['seat', 'Седалище, кратко: град, улица, №'], ['termsUrl', 'Общи условия – адрес (https://…)'], ['privacyUrl', 'Политика за поверителност – адрес (https://…)'], ['cookiesUrl', 'Политика за бисквитките – адрес (https://…)'], ['contactsUrl', 'Страница „Контакти“ – адрес (https://…)']];
   const LONG = { address: '200', seat: '200', termsUrl: '300', privacyUrl: '300', cookiesUrl: '300', contactsUrl: '300' };
   const cIn = Object.fromEntries([...C, ...L].map(([k, l]) => [k, h('input', { value: r.contacts[k] || '', 'aria-label': l, placeholder: l, maxlength: LONG[k] || '100', type: /Url$/.test(k) ? 'url' : 'text' })]));
   const missing = L.filter(([k]) => ['company', 'eik', 'license', 'privacyUrl'].includes(k) && !r.contacts[k]).map(([, l]) => l.split(/[,–(]/)[0].trim());
@@ -1008,7 +1026,7 @@ function drawHome(box, r) {
   drawOffices();
   const offices = h('section', { class: 'markup-box' },
     h('h2', { class: 'set-title' }, 'Офиси'),
-    h('p', { class: 'muted small' }, 'В долната част на сайта, в този ред. Адресът води към Google Maps, телефоните и имейлът се натискат. Промените важат след „Запиши офисите“.'),
+    h('p', { class: 'muted small' }, 'В долната част на сайта, в този ред – само градът и един телефон – мобилният (087…, 088…, 089…), а ако няма – първият. Промените важат след „Запиши офисите“.'),
     officeBox,
     h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'small-btn', onclick: () => { rowsOf.push({}); drawOffices(); } }, '+ Добави офис'),
