@@ -1647,25 +1647,66 @@ function renderBanner() {
     b.code ? (used ? h('span', { class: 'banner-code on' }, `Код ${b.code} е приложен`) : h('button', { type: 'button', class: 'banner-code', onclick: async () => { await applyPromo(b.code); renderBanner(); } }, `Използвай код ${b.code}`)) : null);
 }
 
+// Телефон за tel: – 02 931 30 72 -> +35929313072, 0888 35 30 55 -> +359888353055
+function telHref(x) {
+  let n = String(x).replace(/[^\d+]/g, '');
+  if (n.startsWith('00')) n = `+${n.slice(2)}`;
+  else if (n.startsWith('0')) n = `+359${n.slice(1)}`;
+  else if (!n.startsWith('+')) n = `+${n}`;
+  return `tel:${n}`;
+}
+
+// Долната част: връзка с нас, офисите, фирмените данни и документите (админ → Начална страница)
 function renderFooter() {
-  const c = (HOME.data && HOME.data.contacts) || {};
+  const d = HOME.data || {};
+  const c = d.contacts || {};
+  const offices = d.offices || [];
   const digits = (x) => String(x).replace(/[^\d+]/g, '');
-  const items = [
-    c.phone ? h('li', null, h('span', null, 'Телефон'), h('a', { href: `tel:${digits(c.phone)}` }, c.phone)) : null,
-    c.viber ? h('li', null, h('span', null, 'Viber'), h('a', { href: `viber://chat?number=${encodeURIComponent(digits(c.viber))}` }, c.viber)) : null,
-    c.whatsapp ? h('li', null, h('span', null, 'WhatsApp'), h('a', { href: `https://wa.me/${digits(c.whatsapp).replace('+', '')}`, target: '_blank', rel: 'noopener' }, c.whatsapp)) : null,
+  const ext = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener' }, text);
+  const join = (list, sep = ', ') => list.flatMap((x, i) => (i ? [sep, x] : [x]));
+  const phones = (list) => join(String(list || '').split(',').map((x) => x.trim()).filter(Boolean).map((p) => h('a', { href: telHref(p) }, p)));
+  const mapUrl = (o) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.city && !o.address.includes(o.city) ? `${o.address}, ${o.city}` : o.address)}`;
+  const col = (title, ...kids) => h('section', { class: 'foot-col' }, h('h2', null, title), ...kids);
+
+  const quick = [
+    c.phone ? h('li', null, h('span', null, 'Телефон'), h('a', { href: telHref(c.phone) }, c.phone)) : null,
     c.email ? h('li', null, h('span', null, 'Имейл'), h('a', { href: `mailto:${c.email}` }, c.email)) : null,
-    c.address ? h('li', null, h('span', null, 'Офис'), c.address) : null,
+    c.viber ? h('li', null, h('span', null, 'Viber'), h('a', { href: `viber://chat?number=${encodeURIComponent(digits(c.viber))}` }, c.viber)) : null,
+    c.whatsapp ? h('li', null, h('span', null, 'WhatsApp'), ext(`https://wa.me/${digits(c.whatsapp).replace('+', '')}`, c.whatsapp)) : null,
+    c.emergency ? h('li', null, h('span', null, 'Спешни случаи (24 ч)'), h('a', { href: telHref(c.emergency) }, c.emergency)) : null,
     c.hours ? h('li', null, h('span', null, 'Работно време'), c.hours) : null,
+    !offices.length && c.address ? h('li', null, h('span', null, 'Офис'), c.address) : null,
   ].filter(Boolean);
-  const link = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener' }, text);
-  const legal = [c.company, c.eik ? `ЕИК ${c.eik}` : '', c.license ? `Лиценз за туроператор ${c.license}` : ''].filter(Boolean);
-  const docs = [c.termsUrl ? link(c.termsUrl, 'Общи условия') : null, c.privacyUrl ? link(c.privacyUrl, 'Политика за поверителност') : null].filter(Boolean);
+
+  const officeList = offices.length ? h('ul', { class: 'foot-offices' }, offices.map((o) => h('li', null,
+    h('strong', null, o.name),
+    o.address ? ext(mapUrl(o), o.address) : null,
+    o.phones ? h('span', null, phones(o.phones)) : null,
+    o.email ? h('a', { href: `mailto:${o.email}` }, o.email) : null,
+    o.hours ? h('small', null, o.hours) : null))) : null;
+
+  const company = [
+    c.company ? h('li', null, h('strong', null, c.company)) : null,
+    c.eik ? h('li', null, `ЕИК ${c.eik}`) : null,
+    c.seat ? h('li', null, `Седалище: ${c.seat}`) : null,
+    c.license ? h('li', null, `Лиценз за туроператор ${c.license}`) : null,
+  ].filter(Boolean);
+  const docs = [
+    c.termsUrl ? h('li', null, ext(c.termsUrl, 'Общи условия')) : null,
+    c.privacyUrl ? h('li', null, ext(c.privacyUrl, 'Политика за поверителност')) : null,
+    c.cookiesUrl ? h('li', null, ext(c.cookiesUrl, 'Политика за бисквитките')) : null,
+    c.contactsUrl ? h('li', null, ext(c.contactsUrl, 'Контакти и банкови сметки')) : null,
+  ].filter(Boolean);
+
   fill($('foot').querySelector('.foot-in'),
-    h('div', { class: 'foot-brand' }, h('strong', null, 'Tours Club'), h('p', null, 'Хотели в Турция с цени в реално време.')),
-    items.length ? h('ul', { class: 'foot-contacts' }, items) : null,
+    h('div', { class: 'foot-grid' },
+      h('section', { class: 'foot-col foot-brand' }, h('strong', null, 'Tours Club'), h('p', null, 'Хотели в Турция с цени в реално време.'),
+        quick.length ? h('ul', { class: 'foot-contacts' }, quick) : null),
+      officeList ? col('Офиси', officeList) : null,
+      company.length || docs.length ? h('section', { class: 'foot-col' },
+        company.length ? [h('h2', null, 'Фирмени данни'), h('ul', { class: 'foot-list' }, company)] : null,
+        docs.length ? [h('h2', null, 'Документи'), h('ul', { class: 'foot-list foot-docs' }, docs)] : null) : null),
     h('p', { class: 'foot-note' }, 'Цените са за целия престой в една стая, с включено ранно записване. Заявката не е плащане – ще се свържем с вас за потвърждение.'),
-    legal.length || docs.length ? h('p', { class: 'foot-legal' }, legal.join(' · '), legal.length && docs.length ? ' · ' : '', docs.flatMap((a, i) => (i ? [' · ', a] : [a]))) : null,
     h('p', { class: 'foot-copy' }, `© ${new Date().getFullYear()} ${c.company || 'Tours Club'}`));
 }
 

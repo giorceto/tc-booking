@@ -85,7 +85,11 @@ test('api/home: снимки, курорти, колекции; скритите
   assert.ok(Object.values(col).flat().every((id) => !['H9', 'H10'].includes(id)), 'без хотели от скрит курорт');
   assert.deepStrictEqual(j.promos, []);
   assert.strictEqual(j.banner, null);
-  assert.deepStrictEqual(j.contacts, {});
+  // без запис от админа – фирмените данни и офисите от tours-club.com
+  const { LEGAL_DEFAULTS, OFFICE_DEFAULTS } = require('../src/settings');
+  assert.deepStrictEqual(j.contacts, LEGAL_DEFAULTS);
+  assert.deepStrictEqual(j.offices, OFFICE_DEFAULTS);
+  assert.ok(/^\d{9}$/.test(j.contacts.eik) && j.contacts.privacyUrl.startsWith('https://'));
   const raw = JSON.stringify(j);
   assert.ok(!/AAA|"C\d"/.test(raw), 'няма оператор и код при него');
 });
@@ -161,6 +165,19 @@ test('лента, контакти, снимка на курорт; „само 
   assert.deepStrictEqual([legal.company, legal.eik, legal.license, legal.privacyUrl], ['Тест Травел ООД', '123456789', 'РК-01-0000', 'https://www.example.com/privacy']);
   assert.strictEqual(legal.termsUrl, 'https://www.example.com/общи-условия', 'адресът – както е написан');
 
+  // офиси: име задължително, телефони със запетая, имейл; празен ред се пропуска; записани – вместо тези по подразбиране
+  r = await admin('/admin/api/offices', { offices: [{ city: 'Русе' }] });
+  assert.match(r.json.error, /име/);
+  r = await admin('/admin/api/offices', { offices: [{ name: 'Офис Русе', phones: '082 123 456, звънни' }] });
+  assert.match(r.json.error, /телефоните/);
+  r = await admin('/admin/api/offices', { offices: [{ name: 'Офис Русе', email: 'не' }] });
+  assert.match(r.json.error, /имейл/);
+  r = await admin('/admin/api/offices', { offices: [{ name: 'Офис Русе', city: 'Русе', address: 'ул.  „Тест“ 1', phones: '082 123 456, 0888 000 000', email: 'ruse@example.com' }, { name: '', city: '' }] });
+  assert.deepStrictEqual(r.json.offices, [{ name: 'Офис Русе', city: 'Русе', address: 'ул. „Тест“ 1', phones: '082 123 456, 0888 000 000', email: 'ruse@example.com', hours: '' }]);
+  assert.deepStrictEqual((await get('/api/home')).offices.map((o) => o.name), ['Офис Русе']);
+  await admin('/admin/api/offices', { offices: [] });
+  assert.deepStrictEqual((await get('/api/home')).offices, [], 'всички махнати – няма офиси (не се връщат тези по подразбиране)');
+
   await admin('/admin/api/contacts', { phone: '+359 2 123 4567', email: 'office@example.com', hours: 'Пн–Пт 9–18' });
   r = await admin('/admin/api/area-image', { area: 'SIDE', url: 'https://evil.example.org/side.jpg' });
   assert.match(r.json.error, /от https:\/\/www\.example\.com/);
@@ -168,7 +185,7 @@ test('лента, контакти, снимка на курорт; „само 
 
   const j = await get('/api/home');
   assert.deepStrictEqual(j.banner, { text: 'Ранни записвания Лято 2027', code: 'ЛЯТО10' });
-  assert.deepStrictEqual(j.contacts, { phone: '+359 2 123 4567', email: 'office@example.com', hours: 'Пн–Пт 9–18' }, 'само попълнените');
+  assert.deepStrictEqual(j.contacts, { phone: '+359 2 123 4567', email: 'office@example.com', hours: 'Пн–Пт 9–18' }, 'записани от админа – само попълнените, без тези по подразбиране');
   assert.strictEqual(j.areas[0].image, `${SITE}/img/side.jpg`);
   await admin('/admin/api/area-image', { area: 'SIDE', url: '' });
   assert.ok((await get('/api/home')).areas[0].image.includes('/img/BIG_'), 'празно – по подразбиране');

@@ -6,7 +6,9 @@
 //   popularHotels – „Популярни хотели“ на заглавната страница, в този ред: [{ hotelId, by, addedAt }]
 //   promotions  – промоции на началната страница: [{ id, hotelId, title, badge, text, code, until, image, active, createdAt, by }]
 //   contacts    – контактите в долната част на сайта: { phone, viber, whatsapp, email, address, hours, license }
-//                 и фирмените данни: { company, eik, termsUrl, privacyUrl } – под сайта и до бутона за резервация
+//                 и фирмените данни: { company, eik, seat, emergency, termsUrl, privacyUrl, cookiesUrl, contactsUrl } –
+//                 под сайта и до бутона за резервация. Докато не са записани от админа – LEGAL_DEFAULTS (от tours-club.com)
+//   offices     – офисите в долната част на сайта: [{ name, city, address, phones, email, hours }]; без запис – OFFICE_DEFAULTS
 //   banner      – лентата под търсачката: { text, code, active }
 //   areaImages  – снимка на курорт на началната страница: { SIDE: 'https://www.tours-club.com/…' }
 //   hotEnabled  – „Горещи цени“ на началната страница (по подразбиране да)
@@ -17,8 +19,34 @@ const { promoValid, normCode } = require('./promo');
 
 const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {}, hotEnabled: true, hotDates: [] };
 const MAX_POPULAR = 12;
-const CONTACT_FIELDS = ['phone', 'viber', 'whatsapp', 'email', 'address', 'hours', 'license', 'company', 'eik', 'termsUrl', 'privacyUrl'];
-const LONG_FIELDS = { address: 200, termsUrl: 300, privacyUrl: 300 };
+const URL_FIELDS = ['termsUrl', 'privacyUrl', 'cookiesUrl', 'contactsUrl'];
+const CONTACT_FIELDS = ['phone', 'viber', 'whatsapp', 'email', 'address', 'hours', 'emergency', 'license', 'company', 'eik', 'seat', ...URL_FIELDS];
+const LONG_FIELDS = { address: 200, seat: 200, termsUrl: 300, privacyUrl: 300, cookiesUrl: 300, contactsUrl: 300 };
+const PHONE_RE = /^\+?[\d\s()/-]{6,20}$/;
+
+// Фирмените данни и офисите от tours-club.com (Контакти, Общи условия, Политики; проверено 30.11.2026).
+// Важат, докато не се запишат от админа (Начална страница → Контакти и фирмени данни / Офиси).
+const LEGAL_DEFAULTS = {
+  company: 'Турс Клуб Елада ООД',
+  eik: '130866294',
+  seat: 'гр. Мездра, ул. „Св. св. Кирил и Методий“ № 52В',
+  license: 'РК-01-6600',
+  emergency: '+359 885 00 89 89',
+  termsUrl: 'https://www.tours-club.com/общи-условия_2',
+  privacyUrl: 'https://www.tours-club.com/политиката-за-защита-на-личните-данни__4',
+  cookiesUrl: 'https://www.tours-club.com/политика-за-бисквитките__1',
+  contactsUrl: 'https://www.tours-club.com/контакти_5',
+};
+const OFFICE_DEFAULTS = [
+  { name: 'Централен офис – София', city: 'София', address: 'ул. „Странджа“ № 97 (ъгъла с бул. „Сливница“ № 187), 1233 София', phones: '02 931 30 72, 0888 35 30 55', email: 'office@tours-club.com', hours: 'Пн–Пт 9:00–18:00, Сб 10:00–14:00' },
+  { name: 'Офис Пловдив', city: 'Пловдив', address: 'ул. „Капитан Райчо“ № 56, ТЦ „Гранд“, ет. 1, офис 63 и ет. 3, офис 50', phones: '032 660 274, 032 331 044, 0886 06 87 78, 0886 66 88 88', email: 'plovdiv@tours-club.com', hours: 'Пн–Пт 10:00–18:00, Сб 10:00–14:00' },
+  { name: 'Офис Варна', city: 'Варна', address: 'бул. „Христо Ботев“ № 8', phones: '052 801 785, 0885 35 30 35', email: 'varna@tours-club.com', hours: 'Пн–Пт 9:00–18:00' },
+  { name: 'Офис Враца', city: 'Враца', address: 'ул. „Никола Войводов“ № 1, 3000 Враца', phones: '0885 06 55 42', email: 'vratsa@tours-club.com', hours: 'Пн–Пт 9:00–17:00, Сб 9:00–13:00' },
+  { name: 'Офис Бургас', city: 'Бургас', address: 'ул. „Конт Антрованти“ № 2 (под високата сграда на НАП)', phones: '056 99 21 52, 0876 830 814, 0877 830 814', email: 'burgas@tours-club.com', hours: 'Пн–Пт 10:00–17:00' },
+];
+const OFFICE_FIELDS = { name: 60, city: 40, address: 200, phones: 120, email: 100, hours: 120 };
+const MAX_OFFICES = 10;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 class Settings {
   constructor(file) {
@@ -158,7 +186,8 @@ class Settings {
 
   // ---------- контакти, лента, снимки на курортите ----------
   get contacts() {
-    return { ...Object.fromEntries(CONTACT_FIELDS.map((k) => [k, ''])), ...(this.data.contacts || {}) };
+    // ключ, който никога не е записван от админа – от LEGAL_DEFAULTS; записан (и празен) – както е записан
+    return { ...Object.fromEntries(CONTACT_FIELDS.map((k) => [k, ''])), ...LEGAL_DEFAULTS, ...(this.data.contacts || {}) };
   }
 
   setContacts(c) {
@@ -167,7 +196,7 @@ class Settings {
     // ЕИК: 9 цифри (13 – за клон); без „BG“ – това е ДДС номерът
     out.eik = out.eik.replace(/\s/g, '');
     if (out.eik && !/^\d{9}(\d{4})?$/.test(out.eik)) throw new Error('ЕИК: 9 или 13 цифри (без BG)');
-    for (const k of ['termsUrl', 'privacyUrl']) {
+    for (const k of URL_FIELDS) {
       if (!out[k]) continue;
       let u;
       try {
@@ -175,15 +204,38 @@ class Settings {
       } catch {
         u = null;
       }
-      if (!u || u.protocol !== 'https:' || /[\s"<>]/.test(out[k])) throw new Error(k === 'termsUrl' ? 'Общите условия: пълен адрес с https://' : 'Политиката за поверителност: пълен адрес с https://');
+      const what = { termsUrl: 'Общите условия', privacyUrl: 'Политиката за поверителност', cookiesUrl: 'Политиката за бисквитките', contactsUrl: 'Страницата с контакти' }[k];
+      if (!u || u.protocol !== 'https:' || /[\s"<>]/.test(out[k])) throw new Error(`${what}: пълен адрес с https://`);
       // пази се както е написан (на кирилица се чете), браузърът го отваря и така
     }
-    if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email)) throw new Error('Невалиден имейл');
-    for (const k of ['phone', 'viber', 'whatsapp']) if (out[k] && !/^\+?[\d\s()-]{6,20}$/.test(out[k])) throw new Error('Телефонът: цифри, интервали, +, -');
+    if (out.email && !EMAIL_RE.test(out.email)) throw new Error('Невалиден имейл');
+    for (const k of ['phone', 'viber', 'whatsapp', 'emergency']) if (out[k] && !PHONE_RE.test(out[k])) throw new Error('Телефонът: цифри, интервали, +, -');
     this.data.contacts = out;
     this.save();
     return out;
   }
+  get offices() {
+    return Array.isArray(this.data.offices) ? this.data.offices : OFFICE_DEFAULTS;
+  }
+
+  // Целият списък наведнъж (редът е като на сайта); празен ред се пропуска
+  setOffices(list) {
+    if (!Array.isArray(list)) throw new Error('Няма офиси');
+    const out = [];
+    for (const o of list) {
+      const x = Object.fromEntries(Object.entries(OFFICE_FIELDS).map(([k, n]) => [k, String((o && o[k]) || '').replace(/\s+/g, ' ').trim().slice(0, n)]));
+      if (!Object.values(x).some(Boolean)) continue;
+      if (!x.name) throw new Error('Всеки офис трябва да има име');
+      if (x.email && !EMAIL_RE.test(x.email)) throw new Error(`${x.name}: невалиден имейл`);
+      for (const p of x.phones ? x.phones.split(',') : []) if (!PHONE_RE.test(p.trim())) throw new Error(`${x.name}: телефоните – цифри, разделени със запетая`);
+      out.push(x);
+    }
+    if (out.length > MAX_OFFICES) throw new Error(`Най-много ${MAX_OFFICES} офиса`);
+    this.data.offices = out;
+    this.save();
+    return out;
+  }
+
 
   get banner() {
     return { text: '', code: '', active: false, ...(this.data.banner || {}) };
@@ -318,4 +370,4 @@ class Settings {
   }
 }
 
-module.exports = { Settings, MAX_POPULAR };
+module.exports = { Settings, MAX_POPULAR, LEGAL_DEFAULTS, OFFICE_DEFAULTS };
