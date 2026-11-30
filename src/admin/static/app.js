@@ -934,7 +934,40 @@ function drawHome(box, r) {
     custom.length ? h('ul', { class: 'h-imgs' }, custom.map(([a, u]) => h('li', null, h('img', { src: u, alt: '' }), h('span', null, AREA_NAMES[a] || a),
       h('button', { class: 'small-btn', onclick: () => act('api/area-image', { area: a, url: '' }, 'Махната') }, 'Махни')))) : null);
 
-  fill(box, banner, promos, contacts, areaImgs);
+  const hotBox = h('section', { class: 'markup-box' });
+  fill(box, banner, promos, hotBox, contacts, areaImgs);
+  drawHot(hotBox);
+}
+
+// „Горещи цени“: състояние, на сайта или не, „Обнови сега“ (докато върви – опресняване на 5 сек)
+let hotTimer = null;
+async function drawHot(box) {
+  clearTimeout(hotTimer);
+  let r;
+  try {
+    r = await api('api/hot');
+  } catch (e) {
+    if (e.message !== '401') fill(box, h('p', { class: 'error' }, e.message));
+    return;
+  }
+  const act = async (a) => {
+    try {
+      await api(`api/hot/${a}`, {});
+      drawHot(box);
+    } catch (e) {
+      if (e.message !== '401') toast(e.message, 'bad');
+    }
+  };
+  const errs = Object.entries(r.errors || {});
+  fill(box,
+    h('h2', { class: 'set-title' }, 'Горещи цени'),
+    h('p', { class: 'muted small' }, `Всяка нощ сървърът търси за ${r.dates.length ? r.dates.map(isoToBg).join(', ') : 'средата на юни, юли, август и септември'} (7 нощувки, 2 възрастни) в ${r.areas.map((a) => AREA_NAMES[a] || a).join(', ')} и показва на началната страница най-евтините 4–5* хотели. При клик клиентът вижда цената на живо.`),
+    h('div', { class: 'markup-row' },
+      h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: r.enabled, onchange: (e) => act(e.target.checked ? 'on' : 'off') }), ' показвай на сайта'),
+      h('button', { class: 'primary', disabled: r.running, onclick: () => act('run') }, r.running ? 'Търси…' : 'Обнови сега'),
+      h('span', { class: 'muted small' }, r.running && r.progress ? `${r.progress.now} (${r.progress.done + 1} от ${r.progress.total})` : r.at ? `Последно: ${when(r.at)}, ${r.items} хотела, ${Math.round(r.ms / 60000) || '<1'} мин` : 'Още не е търсено')),
+    errs.length ? h('p', { class: 'error small' }, `Неуспешни: ${errs.map(([k, v]) => `${k} – ${v}`).join('; ')}`) : null);
+  if (r.running) hotTimer = setTimeout(() => document.body.contains(box) && drawHot(box), 5000);
 }
 
 // ---------- промо кодове ----------

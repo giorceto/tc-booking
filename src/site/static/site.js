@@ -1500,6 +1500,47 @@ function promoCard(p) {
         h('button', { type: 'button', class: 'primary small', onclick: open }, 'Виж хотела'))));
 }
 
+// „Горещи цени“: най-евтините хотели за няколко летни дати (търсени през нощта); клик – търсене на живо с тези дати
+function goDeal(x) {
+  S.checkIn = x.date;
+  S.checkOut = addDays(x.date, x.nights);
+  S.adults = x.adults;
+  S.childAges = [];
+  renderDatesText();
+  renderPaxText();
+  pick({ label: x.name, value: { hotel: x.hotelId } });
+  const r = readForm();
+  if (r.params) search(r.params);
+}
+
+function hotBand(hot) {
+  const body = h('div');
+  const tabs = h('div', { class: 'hot-tabs', role: 'tablist', 'aria-label': 'Дати' });
+  const draw = (sel) => {
+    HOME.hotDate = sel;
+    fill(tabs, hot.dates.map((d) => h('button', {
+      type: 'button', role: 'tab', class: `hot-tab${d.date === sel ? ' on' : ''}`, 'aria-selected': String(d.date === sel), onclick: () => draw(d.date),
+    }, h('strong', null, MONTHS[Number(d.date.slice(5, 7)) - 1]), h('span', null, `${day(d.date).slice(0, 5)} – ${day(addDays(d.date, d.nights)).slice(0, 5)}`))));
+    fill(body, scroller(hot.items.filter((x) => x.date === sel).map((x) => h('article', { class: 'tile' },
+      h('button', { type: 'button', class: 'tile-btn', 'aria-label': `${x.name}, от ${money(x.price, x.currency)}`, onclick: () => goDeal(x) },
+        h('span', { class: 'tile-img' }, x.image ? h('img', { src: x.image, alt: '', loading: 'lazy', decoding: 'async' }) : null,
+          x.eb ? h('span', { class: 'tile-eb' }, `ранно записване −${x.eb}%`) : null,
+          x.rating ? h('span', { class: 'tile-score' }, x.rating.toFixed(1)) : null),
+        h('span', { class: 'tile-body' },
+          h('strong', { class: 'tile-name' }, x.name),
+          h('span', { class: 'tile-meta' }, starStr(x.stars), ` ${areaName(x.area)}`),
+          h('span', { class: 'tile-board' }, x.boardLabel),
+          h('span', { class: 'tile-price' }, h('small', null, 'от '), h('strong', null, money(x.price, x.currency)), h('small', null, ` · ${plural(x.nights, 'нощувка', 'нощувки')}, двама`))))))));
+  };
+  const first = hot.dates.some((d) => d.date === HOME.hotDate) ? HOME.hotDate : hot.dates[0].date;
+  draw(first);
+  return h('section', { class: 'band band-hot', 'aria-labelledby': 'h-hot' },
+    h('div', { class: 'wrap' },
+      h('div', { class: 'sec-head' }, h('h2', { id: 'h-hot' }, 'Горещи цени'),
+        h('p', null, `Най-ниските цени за лятото, проверени на ${day(hot.at.slice(0, 10))}. С клик проверяваме цената на живо.`)),
+      tabs, body));
+}
+
 function hotelTile(x) {
   return h('article', { class: 'tile' },
     h('button', { type: 'button', class: 'tile-btn', onclick: () => goHotel(x.hotelId, x.name) },
@@ -1532,6 +1573,7 @@ function renderHome() {
       h('div', { class: 'wrap' }, h('div', { class: 'sec-head' }, h('h2', { id: 'h-promos' }, 'Промоции'), h('p', null, 'Специални оферти, подбрани от нашия екип')),
         h('div', { class: 'promo-grid' }, d.promos.map(promoCard)))));
   }
+  if (d && d.hot && d.hot.items.length) bands.push(hotBand(d.hot));
   if (d && d.popular && d.popular.length) {
     bands.push(h('section', { class: 'band band-popular', 'aria-labelledby': 'h-popular' },
       h('div', { class: 'wrap' }, h('div', { class: 'sec-head' }, h('h2', { id: 'h-popular' }, 'Популярни хотели'), h('p', null, 'Подбрани от нашия екип')),

@@ -70,7 +70,7 @@ const LIMITS = {
 // admin – handler за /admin/... (src/admin/routes.js); без него админът не е включен
 // content – снимки и описания от сайта (src/content/store.js); siteUrl – адресът на сайта (за CSP)
 // settings – скрити курорти (src/settings.js): не се показват и не се търсят при операторите
-function createApp({ engine, catalog, bookings, admin, content, settings, geo = null, homeTtlMs = 10 * 60000, mapTiles = '', mapAttribution = '', siteUrl = '', heroImage, logoUrl, corsOrigin = '', log = console, streamThrottleMs = 300, heartbeatMs = 15000, limits = {} }) {
+function createApp({ engine, catalog, bookings, admin, content, settings, geo = null, hot = null, homeTtlMs = 10 * 60000, mapTiles = '', mapAttribution = '', siteUrl = '', heroImage, logoUrl, corsOrigin = '', log = console, streamThrottleMs = 300, heartbeatMs = 15000, limits = {} }) {
   const SITE_HEADERS = siteHeaders(siteUrl, mapTiles);
   const SITE_HERO = heroImage === undefined ? (siteUrl ? `${siteUrl}/img/SNIMKI/home_header_171255752436.jpg` : '') : heroImage;
   const SITE = sitePages(siteUrl, SITE_HERO, logoUrl || './', { tiles: mapTiles, attribution: mapAttribution });
@@ -200,12 +200,14 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
   // Смята се наново на homeTtlMs или веднага след промяна в настройките (промоции, контакти…)
   let homeCache = null;
   function home() {
-    const ver = settings ? settings.version || 0 : 0;
+    // и след ново търсене на горещите цени
+    const ver = `${settings ? settings.version || 0 : 0}|${hot ? hot.data.at : ''}`;
     if (!homeCache || homeCache.ver !== ver || Date.now() - homeCache.at > homeTtlMs) {
       const body = settings
         ? buildHome({ catalog, content, settings, searchable, hotelsOf: (op) => engine.supplierHotels(op), trusted: (l) => engine.trusted(l), heroImage: SITE_HERO })
         : { hero: SITE_HERO ? [{ image: SITE_HERO }] : [], areas: areas().areas, collections: [], promos: [], popular: [], banner: null, contacts: {} };
       for (const p of body.promos) if (p.code) p.label = promoInfo(findPromo(p.code))?.label || '';
+      body.hot = hot && settings && settings.hotEnabled ? hot.view() : null;
       homeCache = { at: Date.now(), ver, body };
     }
     return homeCache.body;
