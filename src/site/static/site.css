@@ -18,7 +18,7 @@
   --radius: 14px;
   --red: #c6262e; --orange: #f4a339; --teal: #0e8f9a; --navy: #14213d;
   --promo-text: #b4232b;
-  --tint-o: #fff4e6; --tint-t: #e7f6f7; --tint-b: #eef2fb;
+  --tint-o: #fff4e6; --tint-t: #e7f6f7; --tint-b: #eef2fb; --tint-r: #fff0ee;
   --shadow: 0 10px 40px rgba(16, 24, 40, .14);
   color-scheme: light;
 }
@@ -28,7 +28,7 @@
     --brand: #e7eaf0; --brand-dark: #ffffff; --brand-text: #11151c; --price: #f1f3f7; --range: #26324a;
     --sea: #17324a; --sea-text: #8cc4f2; --eb: #183522; --eb-text: #8ad8a5; --rq: #3b3016; --rq-text: #f0c96e;
     --danger: #f08b80; --shadow: 0 10px 40px rgba(0, 0, 0, .45);
-    --promo-text: #ff8f86; --tint-o: #2a2116; --tint-t: #122a2c; --tint-b: #182035;
+    --promo-text: #ff8f86; --tint-o: #2a2116; --tint-t: #122a2c; --tint-b: #182035; --tint-r: #2c1a1a;
     color-scheme: dark;
   }
 }
@@ -108,6 +108,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .band-col.c0 { background: var(--tint-t); }
 .band-col.c2 { background: var(--tint-b); }
 .band-why { background: var(--navy); color: #fff; }
+.band-hot { background: linear-gradient(180deg, var(--tint-r), var(--bg)); }
+.hot-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.hot-tab { display: grid; text-align: left; gap: 1px; border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 14px; padding: 8px 16px; cursor: pointer; }
+.hot-tab span { font-size: 12.5px; color: var(--muted); }
+.hot-tab.on { background: var(--red); border-color: var(--red); color: #fff; }
+.hot-tab.on span { color: rgba(255, 255, 255, .85); }
+.tile-eb { position: absolute; left: 10px; bottom: 10px; background: #1d6b37; color: #fff; font-weight: 700; font-size: 12.5px; border-radius: 999px; padding: 3px 10px; }
+.tile-board { color: var(--muted); font-size: 13px; }
+.tile-price { margin-top: 4px; color: var(--muted); font-size: 13px; }
+.tile-price strong { font-size: 20px; color: var(--price); }
 .sec-head { margin-bottom: 18px; }
 .sec-head h2 { margin: 0; font-size: 26px; line-height: 1.2; display: flex; align-items: center; gap: 10px; }
 .sec-head h2::before { content: ''; flex: none; width: 6px; height: 26px; border-radius: 3px; background: linear-gradient(var(--orange), var(--red)); }

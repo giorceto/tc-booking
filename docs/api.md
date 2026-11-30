@@ -56,10 +56,13 @@
   "collections": [{ "key": "slides", "title": "С аквапарк за децата", "sub": "…",
     "hotels": [{ "hotelId": "H874", "name": "…", "area": "SIDE", "stars": 5, "image": "…", "thumb": "…", "rating": 4.9, "reviews": 17, "tags": ["slides", "beach", "spa"] }] }],
   "promos": [{ "id": "P…", "hotelId": "H1", "name": "…", "area": "SIDE", "stars": 5, "image": "…", "title": "Дете до 12 г. безплатно", "badge": "Дете безплатно", "text": "…", "code": "ЛЯТО10", "label": "−10%", "until": "2027-01-31" }],
+  "hot": { "at": "2026-11-30T03:15:00Z", "dates": [{ "date": "2027-06-19", "nights": 7, "adults": 2 }],
+    "items": [{ "hotelId": "H734", "name": "…", "area": "ALANYA", "stars": 5, "image": "…", "date": "2027-06-19", "nights": 7, "adults": 2, "price": 620, "currency": "EUR", "eb": 15, "room": "…", "boardLabel": "All Inclusive" }] },
   "banner": { "text": "Ранни записвания Лято 2027", "code": "ЛЯТО10" },
   "contacts": { "phone": "…", "email": "…" }
 }
 ```
+- `hot` са „Горещите цени“ от нощното търсене (`src/content/hot.js`). Цените са от момента на търсенето (`at`), а сайтът ги проверява наново при клик. Когато са изключени от админа, `hot` е `null`.
 - `banner` е `null`, когато лентата е скрита.
 - В `contacts` са само попълнените полета.
 - Хотелите са само такива, които могат да се търсят и имат снимки на нашия сайт. Скритите курорти ги няма.

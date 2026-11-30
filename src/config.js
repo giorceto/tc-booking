@@ -62,6 +62,8 @@ module.exports = {
   HERO_IMAGE: env.HERO_IMAGE || undefined,
   // Кога всяка нощ се обновява каталогът от операторите (местно време, hh:mm)
   CATALOG_TIME: env.CATALOG_TIME || '03:40',
+  // Кога всяка нощ се търсят „Горещите цени“ за началната страница (след каталога)
+  HOT_TIME: env.HOT_TIME || '05:10',
   // Колко минути пазим резултат от търсене при доставчик
   CACHE_MIN: Number(env.CACHE_MIN || 15),
   operators: operators(),

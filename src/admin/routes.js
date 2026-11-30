@@ -14,6 +14,7 @@
 //   POST /admin/api/password { current, password }       собствената парола (всеки)
 //   GET  /admin/api/home                      промоции, лента, контакти, снимки на курортите (началната страница)
 //   POST /admin/api/promotions, /promotions/:id/on|off|delete|up|down, /banner, /contacts, /area-image
+//   GET  /admin/api/hot, POST /admin/api/hot/run|on|off      „Горещи цени“
 //
 // Страницата ползва само относителни адреси – работи и зад Caddy с handle_path (напр. /booking/admin/).
 const fs = require('fs');
@@ -39,7 +40,7 @@ const pageHeaders = (siteUrl) => ({
 });
 
 // content/catalog – по желание: преглед на снимките от сайта и връзките им с каталога
-function createAdmin({ bookings, users, content, catalog, catalogJob, settings, rooms, opNames = {}, siteUrl = '', sessions = new Sessions(), guard = new LoginGuard(), log = console }) {
+function createAdmin({ bookings, users, content, catalog, catalogJob, settings, rooms, hot = null, opNames = {}, siteUrl = '', sessions = new Sessions(), guard = new LoginGuard(), log = console }) {
   const PAGE_HEADERS = pageHeaders(siteUrl);
   const files = Object.fromEntries(Object.entries(STATIC).map(([url, [f, type]]) => [url, { body: fs.readFileSync(path.join(STATIC_DIR, f)), type }]));
 
@@ -73,6 +74,8 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     ['POST', /^\/admin\/api\/contacts$/, contactsSet],
     ['POST', /^\/admin\/api\/area-image$/, areaImageSet],
     ['GET', /^\/admin\/api\/hotel-photos\/(H\d+)$/, hotelPhotos],
+    ['GET', /^\/admin\/api\/hot$/, hotStatus],
+    ['POST', /^\/admin\/api\/hot\/(run|on|off)$/, hotAction],
     ['POST', /^\/admin\/api\/areas\/([A-Z ]{2,40})$/, areaSet],
     ['GET', /^\/admin\/api\/popular$/, popularList],
     ['POST', /^\/admin\/api\/popular$/, popularAdd],
@@ -502,6 +505,26 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     bad(() => settings.setAreaImage(area, body && body.url, siteUrl));
     log.info(`[admin] ${user}: снимка на курорт ${area}`);
     return homeSettings();
+  }
+
+  // „Горещи цени“: кога е търсено, колко хотела, дали са на сайта; „Обнови сега“
+  function hotStatus() {
+    if (!hot || !settings) throw new HttpError(404, 'Горещите цени не са включени');
+    return { ...hot.status(), enabled: settings.hotEnabled };
+  }
+
+  function hotAction({ match, user }) {
+    if (!hot || !settings) throw new HttpError(404, 'Горещите цени не са включени');
+    const action = match[1];
+    if (action === 'run') {
+      if (hot.running) throw new HttpError(409, 'Търсенето вече върви');
+      hot.run().catch((e) => log.error('[горещи]', e));
+      log.info(`[admin] ${user}: търсене на горещите цени`);
+    } else {
+      settings.setHotEnabled(action === 'on');
+      log.info(`[admin] ${user}: горещи цени ${action === 'on' ? 'на сайта' : 'скрити'}`);
+    }
+    return hotStatus();
   }
 
   // Снимките на хотела от нашия сайт – за избор на снимка на промоцията

@@ -8,11 +8,12 @@
 //   contacts    – контактите в долната част на сайта: { phone, viber, whatsapp, email, address, hours, license }
 //   banner      – лентата под търсачката: { text, code, active }
 //   areaImages  – снимка на курорт на началната страница: { SIDE: 'https://www.tours-club.com/…' }
+//   hotEnabled  – „Горещи цени“ на началната страница (по подразбиране да)
 const fs = require('fs');
 const path = require('path');
 const { promoValid, normCode } = require('./promo');
 
-const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {} };
+const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {}, hotEnabled: true };
 const MAX_POPULAR = 12;
 const CONTACT_FIELDS = ['phone', 'viber', 'whatsapp', 'email', 'address', 'hours', 'license'];
 
@@ -193,6 +194,15 @@ class Settings {
     this.data.areaImages = { ...(this.data.areaImages || {}) };
     if (u) this.data.areaImages[a] = u;
     else delete this.data.areaImages[a];
+    this.save();
+  }
+
+  get hotEnabled() {
+    return this.data.hotEnabled !== false;
+  }
+
+  setHotEnabled(on) {
+    this.data.hotEnabled = Boolean(on);
     this.save();
   }
 

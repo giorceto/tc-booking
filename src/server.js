@@ -12,10 +12,11 @@ const { createAdmin } = require('./admin/routes');
 const { Users } = require('./auth');
 const { ContentStore } = require('./content/store');
 const { Geo } = require('./catalog/geo');
+const { HotDeals } = require('./content/hot');
 const { refreshCatalog, scheduleDaily } = require('./catalog/refresh');
 const { Settings } = require('./settings');
 const { RoomStore } = require('./catalog/roomstore');
-const { ROOT, PORT, HOST, CORS_ORIGIN, CACHE_MIN, SITE_URL, HERO_IMAGE, LOGO_URL, MAP_TILES, MAP_ATTRIBUTION, CATALOG_TIME, operators } = require('./config');
+const { ROOT, PORT, HOST, CORS_ORIGIN, CACHE_MIN, SITE_URL, HERO_IMAGE, LOGO_URL, MAP_TILES, MAP_ATTRIBUTION, CATALOG_TIME, HOT_TIME, operators } = require('./config');
 
 // Каталогът се пази в data/catalog.json (там се записват и решенията от админа) – никога в data/seed (в git)
 const catalogFile = path.join(ROOT, 'data', 'catalog.json');
@@ -45,6 +46,10 @@ const log = {
   error: (...a) => console.error(stamp(), ...a),
 };
 
+// „Горещи цени“: всяка нощ търсене за няколко летни дати в най-големите курорти (data/hot.json)
+const searchableHotel = (h) => !settings.isHidden(h.area) && engine.activeOps().some((op) => engine.trusted(h.links[op]));
+const hot = new HotDeals({ file: path.join(ROOT, 'data', 'hot.json'), engine, catalog, content, searchable: searchableHotel, log });
+
 const users = new Users(path.join(ROOT, 'data', 'users.json'));
 // Нощно обновяване на каталога – в сървъра (един пишещ: админът и обновяването не си презаписват файла)
 const lastFile = path.join(ROOT, 'data', 'catalog-refresh.json');
@@ -67,11 +72,14 @@ const catalogJob = {
   },
 };
 scheduleDaily(CATALOG_TIME, () => catalogJob.run());
+scheduleDaily(HOT_TIME, () => settings.hotEnabled && hot.run().catch((e) => log.error('[горещи]', e)));
+// нов сървър или стар резултат – след 5 минути (да не пречи на старта)
+if (hot.ageHours() > 30) setTimeout(() => settings.hotEnabled && hot.run().catch((e) => log.error('[горещи]', e)), 5 * 60000).unref();
 
 const opNames = Object.fromEntries(operators.map((o) => [o.id, o.name]));
-const admin = createAdmin({ bookings, users, content, catalog, catalogJob, settings, rooms, opNames, siteUrl: SITE_URL, log });
+const admin = createAdmin({ bookings, users, content, catalog, catalogJob, settings, rooms, hot, opNames, siteUrl: SITE_URL, log });
 
-const server = createServer({ engine, catalog, bookings, admin, content, settings, geo, mapTiles: MAP_TILES, mapAttribution: MAP_ATTRIBUTION, siteUrl: SITE_URL, heroImage: HERO_IMAGE, logoUrl: LOGO_URL, corsOrigin: CORS_ORIGIN, log });
+const server = createServer({ engine, catalog, bookings, admin, content, settings, geo, hot, mapTiles: MAP_TILES, mapAttribution: MAP_ATTRIBUTION, siteUrl: SITE_URL, heroImage: HERO_IMAGE, logoUrl: LOGO_URL, corsOrigin: CORS_ORIGIN, log });
 server.listen(PORT, HOST, () => {
   log.info(`TC Booking API: http://${HOST}:${PORT}/api/health`);
   log.info(`  каталог: ${path.relative(ROOT, catalogFile)} (${catalog.data.hotels.length} хотела, ${catalog.review().length} връзки за проверка – не се ползват за цени)`);
