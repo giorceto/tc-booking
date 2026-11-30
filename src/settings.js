@@ -29,7 +29,7 @@ const PHONE_RE = /^\+?[\d\s()/-]{6,20}$/;
 const LEGAL_DEFAULTS = {
   company: 'Турс Клуб Елада ООД',
   eik: '130866294',
-  seat: 'гр. Мездра, ул. „Св. св. Кирил и Методий“ № 52В',
+  seat: 'Мездра, ул. „Св. св. Кирил и Методий“ 52В',
   license: 'РК-01-6600',
   emergency: '+359 885 00 89 89',
   termsUrl: 'https://www.tours-club.com/общи-условия_2',

@@ -979,7 +979,7 @@ function drawHome(box, r) {
 
   // контакти
   const C = [['phone', 'Телефон'], ['viber', 'Viber'], ['whatsapp', 'WhatsApp'], ['email', 'Имейл'], ['emergency', 'Телефон за спешни случаи'], ['hours', 'Работно време (общо)'], ['address', 'Адрес (ако няма офиси по-долу)']];
-  const L = [['company', 'Юридическо име, напр. „… ООД“'], ['eik', 'ЕИК'], ['license', 'Лиценз на туроператор'], ['seat', 'Седалище и адрес на управление'], ['termsUrl', 'Общи условия – адрес (https://…)'], ['privacyUrl', 'Политика за поверителност – адрес (https://…)'], ['cookiesUrl', 'Политика за бисквитките – адрес (https://…)'], ['contactsUrl', 'Страница „Контакти“ – адрес (https://…)']];
+  const L = [['company', 'Юридическо име, напр. „… ООД“'], ['eik', 'ЕИК'], ['license', 'Лиценз на туроператор'], ['seat', 'Седалище, кратко: град, улица, №'], ['termsUrl', 'Общи условия – адрес (https://…)'], ['privacyUrl', 'Политика за поверителност – адрес (https://…)'], ['cookiesUrl', 'Политика за бисквитките – адрес (https://…)'], ['contactsUrl', 'Страница „Контакти“ – адрес (https://…)']];
   const LONG = { address: '200', seat: '200', termsUrl: '300', privacyUrl: '300', cookiesUrl: '300', contactsUrl: '300' };
   const cIn = Object.fromEntries([...C, ...L].map(([k, l]) => [k, h('input', { value: r.contacts[k] || '', 'aria-label': l, placeholder: l, maxlength: LONG[k] || '100', type: /Url$/.test(k) ? 'url' : 'text' })]));
   const missing = L.filter(([k]) => ['company', 'eik', 'license', 'privacyUrl'].includes(k) && !r.contacts[k]).map(([, l]) => l.split(/[,–(]/)[0].trim());
@@ -1008,7 +1008,7 @@ function drawHome(box, r) {
   drawOffices();
   const offices = h('section', { class: 'markup-box' },
     h('h2', { class: 'set-title' }, 'Офиси'),
-    h('p', { class: 'muted small' }, 'В долната част на сайта, в този ред – само градът и първият телефон (сложете първи този, на който да звънят). Промените важат след „Запиши офисите“.'),
+    h('p', { class: 'muted small' }, 'В долната част на сайта, в този ред – само градът и един телефон – мобилният (087…, 088…, 089…), а ако няма – първият. Промените важат след „Запиши офисите“.'),
     officeBox,
     h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'small-btn', onclick: () => { rowsOf.push({}); drawOffices(); } }, '+ Добави офис'),
