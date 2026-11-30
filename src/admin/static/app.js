@@ -997,19 +997,19 @@ function drawHome(box, r) {
 
   // контакти
   const C = [['phone', 'Телефон'], ['viber', 'Viber'], ['whatsapp', 'WhatsApp'], ['email', 'Имейл'], ['emergency', 'Телефон за спешни случаи'], ['hours', 'Работно време (общо)'], ['address', 'Адрес (ако няма офиси по-долу)']];
-  const L = [['company', 'Юридическо име, напр. „… ООД“'], ['eik', 'ЕИК'], ['license', 'Лиценз на туроператор'], ['seat', 'Седалище, кратко: град, улица, №'], ['termsUrl', 'Общи условия – адрес (https://…)'], ['privacyUrl', 'Политика за поверителност – адрес (https://…)'], ['cookiesUrl', 'Политика за бисквитките – адрес (https://…)'], ['contactsUrl', 'Страница „Контакти“ – адрес (https://…)']];
-  const LONG = { address: '200', seat: '200', termsUrl: '300', privacyUrl: '300', cookiesUrl: '300', contactsUrl: '300' };
-  const cIn = Object.fromEntries([...C, ...L].map(([k, l]) => [k, h('input', { value: r.contacts[k] || '', 'aria-label': l, placeholder: l, maxlength: LONG[k] || '100', type: /Url$/.test(k) ? 'url' : 'text' })]));
-  const missing = L.filter(([k]) => ['company', 'eik', 'license', 'privacyUrl'].includes(k) && !r.contacts[k]).map(([, l]) => l.split(/[,–(]/)[0].trim());
+  const L = [['company', 'Юридическо име, напр. „… ООД“'], ['eik', 'ЕИК'], ['license', 'Лиценз на туроператор'], ['seat', 'Седалище, кратко: град, улица, №'], ['bank', 'Банкова сметка: банка · IBAN · BIC']];
+  const LONG = { address: '200', seat: '200', bank: '200' };
+  const cIn = Object.fromEntries([...C, ...L].map(([k, l]) => [k, h('input', { value: r.contacts[k] || '', 'aria-label': l, placeholder: l, maxlength: LONG[k] || '100' })]));
+  const missing = L.filter(([k]) => ['company', 'eik', 'license'].includes(k) && !r.contacts[k]).map(([, l]) => l.split(/[,–(]/)[0].trim());
   const contacts = h('section', { class: 'markup-box' },
     h('h2', { class: 'set-title' }, 'Контакти и фирмени данни'),
     h('form', { class: 'h-contacts', novalidate: true, onsubmit: (e) => { e.preventDefault(); act('api/contacts', Object.fromEntries([...C, ...L].map(([k]) => [k, cIn[k].value])), 'Записано'); } },
       C.map(([k, l]) => h('label', null, h('span', { class: 'muted small' }, l), cIn[k])),
-      h('h3', { class: 'h-sub' }, 'Фирмени данни и документи'),
-      L.map(([k, l]) => h('label', { class: /Url$|seat/.test(k) ? 'h-span2' : null }, h('span', { class: 'muted small' }, l), cIn[k])),
+      h('h3', { class: 'h-sub' }, 'Фирмени данни'),
+      L.map(([k, l]) => h('label', { class: /seat|bank/.test(k) ? 'h-span2' : null }, h('span', { class: 'muted small' }, l), cIn[k])),
       h('div', null, h('button', { class: 'primary', type: 'submit' }, 'Запиши'))),
     missing.length ? h('p', { class: 'flag' }, `Липсва: ${missing.join(', ')}. Без тях футърът не показва кой получава данните на клиента.`) : null,
-    h('p', { class: 'muted small' }, 'Контактите, фирмените данни и документите са в долната част на всяка страница. Празните не се показват.'));
+    h('p', { class: 'muted small' }, 'Във футъра и на страницата „Контакти“ на сайта (kontakti/). Общите условия и политиката за поверителност са страници на сайта – текстът им е в src/site/legal/. Празните полета не се показват.'));
 
   // офисите – в долната част на сайта, в този ред
   const OF = [['name', 'Име, напр. Офис Варна', 60], ['city', 'Град', 40], ['address', 'Адрес', 200], ['phones', 'Телефони, със запетая', 120], ['email', 'Имейл', 100], ['hours', 'Работно време', 120]];

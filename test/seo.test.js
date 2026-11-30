@@ -135,7 +135,7 @@ test('с SEO_INDEX и PUBLIC_URL: sitemap.xml и robots.txt; url в API-то', a
   const sm = await get('/sitemap.xml');
   assert.match(sm.headers.get('content-type'), /application\/xml/);
   const locs = [...sm.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  assert.deepStrictEqual(locs, ['https://hoteli-turcia.com/', 'https://hoteli-turcia.com/kurort/side/', 'https://hoteli-turcia.com/hotel/sea-palace-b-h1/', 'https://hoteli-turcia.com/hotel/garden-hotel-h2/'], 'без празния хотел и без скрития курорт');
+  assert.deepStrictEqual(locs, ['https://hoteli-turcia.com/', ...['kontakti', 'obshti-usloviya', 'poveritelnost', 'biskvitki'].map((x) => `https://hoteli-turcia.com/${x}/`), 'https://hoteli-turcia.com/kurort/side/', 'https://hoteli-turcia.com/hotel/sea-palace-b-h1/', 'https://hoteli-turcia.com/hotel/garden-hotel-h2/'], 'без празния хотел и без скрития курорт');
   assert.ok(sm.text.includes('<lastmod>2026-11-20</lastmod>'));
   assert.strictEqual((await get('/robots.txt')).text, 'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nSitemap: https://hoteli-turcia.com/sitemap.xml\n');
   const s = JSON.parse((await get('/api/search?hotel=H1&date=2027-06-15&nights=7&adults=2')).text);
@@ -164,4 +164,31 @@ test('горната лента: курортите като връзки, от�
   assert.ok(nav.includes('<summary data-cur="">Още курорти</summary>'), 'текущият е в „Още“ – отбелязано');
   assert.ok(nav.includes('<a href="kurort/fethiye/" class="m" aria-current="page">Фетие</a>'), 'на телефона и „още“-курортите са в реда');
   assert.ok(nav.includes('<a href="kurort/ayvalik/" class="m">Айвалък</a>'));
+});
+
+test('контакти, общи условия, поверителност, бисквитки – страници на сайта, без връзки към tours-club.com', async (t) => {
+  const get = await serve(t, { publicUrl: 'https://hoteli-turcia.com', seoIndex: true });
+  const r = await get('/kontakti');
+  assert.strictEqual(r.status, 301, 'без / накрая – пренасочване');
+  const k = await get('/kontakti/');
+  assert.strictEqual(k.status, 200);
+  assert.ok(k.text.includes('<body data-page="info"'));
+  assert.ok(k.text.includes('<base href="../">'));
+  assert.ok(k.text.includes('<link rel="canonical" href="https://hoteli-turcia.com/kontakti/">'));
+  for (const x of ['Офис Пловдив', 'href="tel:+359888353055"', 'mailto:varna@tours-club.com', 'ЕИК', '130866294', 'IBAN BG16FINV91501004042182', 'google.com/maps/search']) assert.ok(k.text.includes(x), x);
+
+  const u = (await get('/obshti-usloviya/')).text;
+  assert.ok(u.includes('<h1>Общи условия</h1>') && u.includes('<h3>1. Записване</h3>'));
+  assert.ok(!u.includes('<!-- От https://www.tours-club.com'), 'бележката за източника не излиза на страницата');
+  const p = (await get('/poveritelnost/')).text;
+  assert.ok(p.includes('Регламент (ЕС) 2016/679') && p.includes('mailto:office@tours-club.com') && !p.includes('email protected'));
+  const c = (await get('/biskvitki/')).text;
+  assert.ok(c.includes('не записва бисквитки') && c.includes('www.example.com'), 'хостът на снимките – от SITE_URL');
+
+  // сайтът не записва нищо в браузъра – иначе страницата „Бисквитки“ лъже
+  const js = (await get('/site.js')).text;
+  assert.ok(!/localStorage|sessionStorage|document\.cookie|indexedDB/.test(js), 'site.js пише в браузъра – обновете src/site/legal.js');
+  // футърът води към нашите страници, не към tours-club.com
+  assert.ok(js.includes("['kontakti/', 'Контакти']") && !/tours-club\.com\/(общи|полит|контакт)/.test(js));
+  assert.strictEqual((await get('/nqma-takava/')).status, 404);
 });

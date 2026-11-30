@@ -89,7 +89,7 @@ test('api/home: снимки, курорти, колекции; скритите
   const { LEGAL_DEFAULTS, OFFICE_DEFAULTS } = require('../src/settings');
   assert.deepStrictEqual(j.contacts, LEGAL_DEFAULTS);
   assert.deepStrictEqual(j.offices, OFFICE_DEFAULTS);
-  assert.ok(/^\d{9}$/.test(j.contacts.eik) && j.contacts.privacyUrl.startsWith('https://'));
+  assert.ok(/^\d{9}$/.test(j.contacts.eik) && j.contacts.bank.includes('IBAN'));
   const raw = JSON.stringify(j);
   assert.ok(!/AAA|"C\d"/.test(raw), 'няма оператор и код при него');
 });
@@ -156,14 +156,10 @@ test('лента, контакти, снимка на курорт; „само 
   // фирмени данни: ЕИК 9/13 цифри, документите – само https://
   r = await admin('/admin/api/contacts', { phone: '+359 2 123 4567', eik: 'BG123456789' });
   assert.match(r.json.error, /ЕИК/);
-  r = await admin('/admin/api/contacts', { phone: '+359 2 123 4567', privacyUrl: 'javascript:alert(1)' });
-  assert.match(r.json.error, /поверителност/);
-  r = await admin('/admin/api/contacts', { phone: '+359 2 123 4567', termsUrl: 'http://example.com/terms' });
-  assert.match(r.json.error, /Общите условия/);
-  await admin('/admin/api/contacts', { phone: '+359 2 123 4567', company: 'Тест Травел ООД', eik: '123 456 789', license: 'РК-01-0000', termsUrl: 'https://www.example.com/общи-условия', privacyUrl: 'https://www.example.com/privacy' });
+  await admin('/admin/api/contacts', { phone: '+359 2 123 4567', company: 'Тест Травел ООД', eik: '123 456 789', license: 'РК-01-0000', bank: 'Банка ДСК · IBAN BG00TEST0000', privacyUrl: 'https://evil.example.org/' });
   let legal = (await get('/api/home')).contacts;
-  assert.deepStrictEqual([legal.company, legal.eik, legal.license, legal.privacyUrl], ['Тест Травел ООД', '123456789', 'РК-01-0000', 'https://www.example.com/privacy']);
-  assert.strictEqual(legal.termsUrl, 'https://www.example.com/общи-условия', 'адресът – както е написан');
+  assert.deepStrictEqual([legal.company, legal.eik, legal.license, legal.bank], ['Тест Травел ООД', '123456789', 'РК-01-0000', 'Банка ДСК · IBAN BG00TEST0000']);
+  assert.ok(!('privacyUrl' in legal), 'няма вече адреси на документи – страниците са на сайта');
 
   // офиси: име задължително, телефони със запетая, имейл; празен ред се пропуска; записани – вместо тези по подразбиране
   r = await admin('/admin/api/offices', { offices: [{ city: 'Русе' }] });

@@ -23,6 +23,7 @@ const { normArea } = require('../catalog/normalize');
 const { promoPrice, promoLabel } = require('../promo');
 const { buildHome, promotionFor, isAdultsOnly } = require('../content/home');
 const { createSeo, hotelPath, areaPath } = require('../site/seo');
+const { createLegal } = require('../site/legal');
 
 // Страницата за търсене и резервация: / (busrent.eu/book/), само относителни адреси
 const SITE_DIR = path.join(__dirname, '..', 'site', 'static');
@@ -109,9 +110,9 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
   const searchable = (h) => !hiddenArea(h.area) && engine.activeOps().some((op) => engine.trusted(h.links[op]));
   const publicHotel = (h) => ({ hotelId: h.id, name: h.name, area: h.area, stars: h.stars || null, url: hotelPath(h) });
   // страниците за Google (src/site/seo.js); при промяна в настройките (скрит курорт…) – наново
-  const seo = createSeo({ catalog, content, geo, searchable, template: SITE['/'].body.toString(), publicUrl, index: seoIndex, heroImage: SITE_HERO });
+  const seo = createSeo({ catalog, content, geo, legal: createLegal({ settings, siteUrl, mapTiles }), searchable, template: SITE['/'].body.toString(), publicUrl, index: seoIndex, heroImage: SITE_HERO });
   let seoVer = null;
-  const SEO_PATH = /^\/(?:$|sitemap\.xml$|robots\.txt$|kurort\/|hotel\/)/;
+  const SEO_PATH = /^\/(?:$|sitemap\.xml$|robots\.txt$|kurort\/|hotel\/|(?:kontakti|obshti-usloviya|poveritelnost|biskvitki)\/?$)/;
 
   const routes = [
     ['GET', /^\/api\/health$/, () => ({ ok: true })],
