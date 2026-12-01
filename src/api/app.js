@@ -75,7 +75,7 @@ const LIMITS = {
 // admin – handler за /admin/... (src/admin/routes.js); без него админът не е включен
 // content – снимки и описания от сайта (src/content/store.js); siteUrl – адресът на сайта (за CSP)
 // settings – скрити курорти (src/settings.js): не се показват и не се търсят при операторите
-function createApp({ engine, catalog, bookings, admin, content, settings, geo = null, hot = null, publicUrl = '', seoIndex = false, homeTtlMs = 10 * 60000, mapTiles = '', mapAttribution = '', siteUrl = '', heroImage, logoUrl, corsOrigin = '', log = console, streamThrottleMs = 300, heartbeatMs = 15000, limits = {} }) {
+function createApp({ engine, catalog, bookings, admin, content, settings, media = null, geo = null, hot = null, publicUrl = '', seoIndex = false, homeTtlMs = 10 * 60000, mapTiles = '', mapAttribution = '', siteUrl = '', heroImage, logoUrl, corsOrigin = '', log = console, streamThrottleMs = 300, heartbeatMs = 15000, limits = {} }) {
   const SITE_HEADERS = siteHeaders(siteUrl, mapTiles);
   const SITE_HERO = heroImage === undefined ? (siteUrl ? `${siteUrl}/img/SNIMKI/home_header_171255752436.jpg` : '') : heroImage;
   const SITE = sitePages(siteUrl, SITE_HERO, logoUrl || './', { tiles: mapTiles, attribution: mapAttribution });
@@ -151,6 +151,16 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
         const noindex = r.html != null ? /noindex/.test(r.robots || '') : false;
         res.writeHead(r.status, { 'Content-Type': r.type || 'text/html; charset=utf-8', 'Content-Length': body.length, ...SITE_HEADERS, ...(noindex ? { 'X-Robots-Tag': 'noindex' } : {}) });
         res.end(req.method === 'HEAD' ? undefined : body);
+        return;
+      }
+    }
+    // снимките, качени от админа (оригинали от хотелите) – src/media.js
+    const mm = media && (req.method === 'GET' || req.method === 'HEAD') && url.pathname.match(/^\/media\/([^/]+)$/);
+    if (mm) {
+      const f = media.get(mm[1]);
+      if (f) {
+        res.writeHead(200, { 'Content-Type': f.type, 'Content-Length': f.body.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+        res.end(req.method === 'HEAD' ? undefined : f.body);
         return;
       }
     }

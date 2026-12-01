@@ -98,4 +98,30 @@ class RateLimit {
   }
 }
 
-module.exports = { HttpError, MAX_BODY, sendJson, readJson, clientIp, isHttps, parseCookies, RateLimit };
+// Тялото като байтове (качване на снимка); type – очакван Content-Type, напр. /^image\//
+function readRaw(req, maxBytes, type) {
+  return new Promise((resolve, reject) => {
+    if (type && !type.test(req.headers['content-type'] || '')) {
+      reject(new HttpError(415, 'Очаква се снимка (JPEG, PNG или WebP)'));
+      req.resume();
+      return;
+    }
+    let size = 0;
+    let over = false;
+    const chunks = [];
+    req.on('data', (c) => {
+      if (over) return;
+      size += c.length;
+      if (size > maxBytes) {
+        over = true;
+        reject(new HttpError(413, `Файлът е над ${Math.round(maxBytes / 1024 / 1024)} MB`));
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => !over && resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+module.exports = { HttpError, MAX_BODY, sendJson, readJson, readRaw, clientIp, isHttps, parseCookies, RateLimit };

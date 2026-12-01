@@ -111,7 +111,8 @@ function buildHome({ catalog, content, settings, searchable, hotelsOf = () => []
   let cover = null;
   const ch = settings.coverHotel && catalog.get(settings.coverHotel);
   const cs = ch && searchable(ch) && content ? content.summary(ch.id) : null;
-  if (cs && cs.big) cover = { image: cs.big, hotelId: ch.id, name: ch.name, area: ch.area, url: hotelPath(ch) };
+  // оригиналът от хотела (качен в админа) – ако има; иначе първата снимка от страницата му в сайта (до 1000 px)
+  if (cs && (cs.big || settings.coverImage)) cover = { image: settings.coverImage || cs.big, hotelId: ch.id, name: ch.name, area: ch.area, url: hotelPath(ch) };
   else {
     const x = hero.find((y) => y.hotelId);
     if (x) cover = { image: x.image, hotelId: x.hotelId, name: x.name, area: x.area, url: hotelPath(catalog.get(x.hotelId)) };

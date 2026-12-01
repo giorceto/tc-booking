@@ -37,6 +37,37 @@ const when = (iso) => new Date(iso).toLocaleString('bg-BG', { timeZone: 'Europe/
 const pax = (adults, children) => `${adults} възр.${children ? ` + ${children} дете${children > 1 ? 'ца' : ''}` : ''}`;
 const badge = (status) => h('span', { class: `badge s-${status}` }, STATUS[status] || status);
 
+// Качване на снимка (оригинал от хотела) – връща { url, width, height, bytes }
+async function uploadImage(file) {
+  const r = await fetch('api/media', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': file.type || 'image/jpeg' }, body: file });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `Грешка ${r.status}`);
+  return data;
+}
+// адресът на качена снимка, гледан от админа (/admin/ -> /media/…)
+const mediaSrc = (u) => (/^media\//.test(u) ? `../${u}` : u);
+// поле за файл: качва и вика done(резултат)
+function fileButton(label, done) {
+  const inp = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', class: 'vh-file', onchange: async () => {
+    const f = inp.files[0];
+    if (!f) return;
+    btn.disabled = true;
+    btn.textContent = 'Качваме…';
+    try {
+      const res = await uploadImage(f);
+      toast(`Качена: ${res.width}×${res.height} px, ${Math.round(res.bytes / 1024)} KB`);
+      await done(res);
+    } catch (e) {
+      toast(e.message, 'bad');
+    }
+    btn.disabled = false;
+    btn.textContent = label;
+    inp.value = '';
+  } });
+  const btn = h('button', { type: 'button', class: 'small-btn', onclick: () => inp.click() }, label);
+  return h('span', null, inp, btn);
+}
+
 async function api(path, body) {
   const opt = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
   const r = await fetch(path, { credentials: 'same-origin', ...opt });
@@ -1040,15 +1071,19 @@ function drawHome(box, r) {
   const cIn2 = h('input', { value: r.cover.hotelId || '', placeholder: 'H-номер, напр. H545', 'aria-label': 'Хотел за първия екран', class: 'promo-code' });
   const coverBox = h('section', { class: 'markup-box' },
     h('h2', { class: 'set-title' }, 'Снимка на първия екран'),
-    h('p', { class: 'muted small' }, 'Първата снимка на хотела от нашия сайт, с името и курорта му под нея. Изберете кадър, в който се вижда плажът, архитектурата или гледката. Празно – автоматично.'),
-    r.cover.thumb ? h('p', null, h('img', { src: r.cover.thumb, alt: '', class: 'cover-thumb' }), h('small', { class: 'muted' }, `${r.cover.name} · ${AREA_NAMES[r.cover.area] || r.cover.area}`)) : null,
-    h('form', { class: 'promo-form', onsubmit: (e) => { e.preventDefault(); act('api/cover', { hotelId: cIn2.value }, 'Записано'); } }, cIn2, h('button', { class: 'primary', type: 'submit' }, 'Запиши')));
+    h('p', { class: 'muted small' }, 'Хотелът, чиято снимка е на първия екран (името и курортът му са върху нея). Снимките от нашия сайт са до 1000 px и на широк екран са размазани – качете оригинал от хотела: JPEG, 2400–3000 px широк, до 6 MB. Кадър с плажа, архитектурата или гледката; без 3D визуализации. Празно – автоматично.'),
+    r.cover.hotelId ? h('p', null, h('img', { src: mediaSrc(r.cover.image || r.cover.thumb || ''), alt: '', class: 'cover-thumb' }),
+      h('small', { class: 'muted' }, `${r.cover.name} · ${AREA_NAMES[r.cover.area] || r.cover.area} · ${r.cover.image ? 'оригинал от хотела' : 'снимка от нашия сайт (до 1000 px)'}`)) : null,
+    h('form', { class: 'promo-form', onsubmit: (e) => { e.preventDefault(); act('api/cover', { hotelId: cIn2.value, image: r.cover.hotelId === cIn2.value.trim().toUpperCase() ? r.cover.image || '' : '' }, 'Записано'); } }, cIn2, h('button', { class: 'primary', type: 'submit' }, 'Запиши'),
+      r.cover.hotelId ? fileButton('Качи оригинал от хотела', (res) => act('api/cover', { hotelId: r.cover.hotelId, image: res.url }, 'Снимката е на първия екран')) : null,
+      r.cover.image ? h('button', { type: 'button', class: 'small-btn', onclick: () => act('api/cover', { hotelId: r.cover.hotelId, image: '' }, 'Пак снимката от сайта') }, 'Махни оригинала') : null));
 
   const areaImgs = h('section', { class: 'markup-box' },
     h('h2', { class: 'set-title' }, 'Снимки на курортите'),
-    h('p', { class: 'muted small' }, `По подразбиране е снимката на най-добрия хотел в курорта. Тук може да се сложи друга – от нашия сайт (${r.siteUrl}). Празен адрес връща подразбиращата се.`),
-    h('form', { class: 'promo-form', onsubmit: (e) => { e.preventDefault(); act('api/area-image', { area: aSel.value, url: aUrl.value }, 'Записано'); } }, aSel, aUrl, h('button', { class: 'primary', type: 'submit' }, 'Запиши')),
-    custom.length ? h('ul', { class: 'h-imgs' }, custom.map(([a, u]) => h('li', null, h('img', { src: u, alt: '' }), h('span', null, AREA_NAMES[a] || a),
+    h('p', { class: 'muted small' }, `По подразбиране е снимката на най-добрия хотел в курорта. Тук може да се сложи друга – от нашия сайт (${r.siteUrl}) или качен оригинал (JPEG, поне 1600 px, до 6 MB). Празен адрес връща подразбиращата се.`),
+    h('form', { class: 'promo-form', onsubmit: (e) => { e.preventDefault(); act('api/area-image', { area: aSel.value, url: aUrl.value }, 'Записано'); } }, aSel, aUrl, h('button', { class: 'primary', type: 'submit' }, 'Запиши'),
+      fileButton('Качи оригинал за курорта', (res) => act('api/area-image', { area: aSel.value, url: res.url }, `${AREA_NAMES[aSel.value] || aSel.value}: снимката е сменена`))),
+    custom.length ? h('ul', { class: 'h-imgs' }, custom.map(([a, u]) => h('li', null, h('img', { src: mediaSrc(u), alt: '' }), h('span', null, AREA_NAMES[a] || a),
       h('button', { class: 'small-btn', onclick: () => act('api/area-image', { area: a, url: '' }, 'Махната') }, 'Махни')))) : null);
 
   const hotBox = h('section', { class: 'markup-box' });

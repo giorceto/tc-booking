@@ -17,6 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const { promoValid, normCode } = require('./promo');
+const { isMediaUrl } = require('./media');
 
 const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {}, hotEnabled: true, hotDates: [], coverHotel: 'H545' };
 const MAX_POPULAR = 12;
@@ -229,10 +230,17 @@ class Settings {
     return this.data.coverHotel || '';
   }
 
-  setCoverHotel(id) {
+  // снимката на първия екран – качен оригинал (media/…); празно – първата снимка на хотела от сайта
+  get coverImage() {
+    return this.data.coverImage || '';
+  }
+
+  setCoverHotel(id, image) {
     const v = String(id || '').trim().toUpperCase();
     if (v && !/^H\d+$/.test(v)) throw new Error('Хотелът: H-номер, напр. H545');
+    if (image !== undefined && image && !isMediaUrl(image)) throw new Error('Снимката: качен файл (media/…)');
     this.data.coverHotel = v;
+    if (image !== undefined) this.data.coverImage = v ? String(image || '') : '';
     this.save();
     return v;
   }
@@ -259,7 +267,7 @@ class Settings {
     const a = String(area || '').trim().toUpperCase();
     const u = String(url || '').trim();
     if (!a) throw new Error('Няма курорт');
-    if (u && !(siteUrl && u.startsWith(`${siteUrl}/`))) throw new Error(`Снимката трябва да е от ${siteUrl || 'нашия сайт'}`);
+    if (u && !isMediaUrl(u) && !(siteUrl && u.startsWith(`${siteUrl}/`))) throw new Error(`Снимката трябва да е от ${siteUrl || 'нашия сайт'} или качена тук`);
     this.data.areaImages = { ...(this.data.areaImages || {}) };
     if (u) this.data.areaImages[a] = u;
     else delete this.data.areaImages[a];

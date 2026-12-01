@@ -20,7 +20,8 @@
 // Страницата ползва само относителни адреси – работи и зад Caddy с handle_path (напр. /booking/admin/).
 const fs = require('fs');
 const path = require('path');
-const { HttpError, sendJson, readJson, clientIp, isHttps, parseCookies } = require('../api/http');
+const { HttpError, sendJson, readJson, readRaw, clientIp, isHttps, parseCookies } = require('../api/http');
+const { MAX_BYTES: MEDIA_MAX, isMediaUrl } = require('../media');
 const { Sessions, LoginGuard, ROLES } = require('../auth');
 const { NEXT, STATUSES } = require('../bookings/store');
 const { toLatin } = require('./translit');
@@ -41,7 +42,7 @@ const pageHeaders = (siteUrl) => ({
 });
 
 // content/catalog – по желание: преглед на снимките от сайта и връзките им с каталога
-function createAdmin({ bookings, users, content, catalog, catalogJob, settings, rooms, hot = null, opNames = {}, siteUrl = '', sessions = new Sessions(), guard = new LoginGuard(), log = console }) {
+function createAdmin({ bookings, users, content, catalog, catalogJob, settings, media = null, rooms, hot = null, opNames = {}, siteUrl = '', sessions = new Sessions(), guard = new LoginGuard(), log = console }) {
   const PAGE_HEADERS = pageHeaders(siteUrl);
   const files = Object.fromEntries(Object.entries(STATIC).map(([url, [f, type]]) => [url, { body: fs.readFileSync(path.join(STATIC_DIR, f)), type }]));
 
@@ -78,6 +79,7 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     ['POST', /^\/admin\/api\/offices$/, officesSet],
     ['POST', /^\/admin\/api\/area-image$/, areaImageSet],
     ['POST', /^\/admin\/api\/cover$/, coverSet],
+    ['POST', /^\/admin\/api\/media$/, mediaUpload, { raw: true }],
     ['GET', /^\/admin\/api\/hotel-photos\/(H\d+)$/, hotelPhotos],
     ['GET', /^\/admin\/api\/hot$/, hotStatus],
     ['POST', /^\/admin\/api\/hot\/(run|on|off)$/, hotAction],
@@ -124,7 +126,7 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
         const role = me ? me.role : null;
         if (!user && !opt.public) throw new HttpError(401, 'Влезте отново');
         if (opt.admin && role !== 'admin') throw new HttpError(403, 'Само за администратор');
-        const body = method === 'POST' ? await readJson(req) : undefined;
+        const body = method !== 'POST' ? undefined : opt.raw ? await readRaw(req, MEDIA_MAX + 1024, /^image\//) : await readJson(req);
         const out = await fn({ req, res, url, query: Object.fromEntries(url.searchParams), match: m, body, user, role, token });
         sendJson(res, 200, out);
         return;
@@ -475,7 +477,7 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
       areaImages: settings.data.areaImages || {},
       cover: (() => {
         const h = settings.coverHotel && catalog.get(settings.coverHotel);
-        return { hotelId: settings.coverHotel, name: h ? h.name : '', area: h ? h.area : '', thumb: h ? thumbOf(h.id) : null };
+        return { hotelId: settings.coverHotel, image: settings.coverImage, name: h ? h.name : '', area: h ? h.area : '', thumb: h ? thumbOf(h.id) : null };
       })(),
       siteUrl,
     };
@@ -522,14 +524,24 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     return homeSettings();
   }
 
-  // снимката на първия екран: първата снимка на хотела от нашия сайт
+  // снимката на първия екран: хотелът (името и курортът под снимката) и по желание оригинал от хотела (качен тук)
   function coverSet({ body, user }) {
     needSettings();
     const id = String((body && body.hotelId) || '').trim().toUpperCase();
     if (id && !catalog.get(id)) throw new HttpError(400, 'Няма такъв хотел в каталога');
-    bad(() => settings.setCoverHotel(id));
-    log.info(`[admin] ${user}: снимка на първия екран – ${id || 'автоматично'}`);
+    const image = String((body && body.image) || '').trim();
+    if (image && !(isMediaUrl(image) && media && media.has(image))) throw new HttpError(400, 'Първо качете снимката');
+    bad(() => settings.setCoverHotel(id, image));
+    log.info(`[admin] ${user}: снимка на първия екран – ${id || 'автоматично'}${image ? ` (${image})` : ''}`);
     return homeSettings();
+  }
+
+  // качване на оригинал от хотела (JPEG/PNG/WebP, поне 1600 px) – връща адреса media/…
+  function mediaUpload({ body, user }) {
+    if (!media) throw new HttpError(404, 'Качването не е включено');
+    const r = bad(() => media.save(body));
+    log.info(`[admin] ${user}: качена снимка ${r.url} ${r.width}×${r.height}, ${Math.round(r.bytes / 1024)} KB`);
+    return r;
   }
 
   function areaImageSet({ body, user }) {
