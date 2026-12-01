@@ -58,7 +58,7 @@ const rec = (siteId, name, locality) => ({ siteId, name, stars: 5, country: 'Т�
 test('връзване: по име и курорт, непроверена връзка в каталога -> за проверка, един към един, ръчните решения остават', () => {
   const dir = tmp();
   const catalog = catalogFile(dir);
-  const store = new ContentStore(path.join(dir, 'content.json'));
+  const store = new ContentStore(path.join(dir, 'content.json'), null);
   store.put(rec('1', 'TEST PALACE & SPA', 'Сиде')); // -> H1 (курортът Сиде, не H3 в Кемер), но №3 е по-точното име -> check
   store.put(rec('2', 'SUNNY GARDEN CLUB', 'Алания')); // съвпада само с непроверено име в каталога -> check
   store.put(rec('3', 'TEST PALACE', 'Сиде')); // точно основното име на H1 -> auto
@@ -84,7 +84,7 @@ test('връзване: по име и курорт, непроверена вр
   assert.strictEqual(store.data.links['3'].why, 'taken:1');
   assert.strictEqual(store.card('H1').siteUrl, `${SITE}/h/1/x.html`);
 
-  const again = new ContentStore(path.join(dir, 'content.json')); // записано на диска
+  const again = new ContentStore(path.join(dir, 'content.json'), null); // записано на диска
   assert.strictEqual(again.data.links['1'].state, 'ok');
   assert.deepStrictEqual(again.counts(), { linked: 2, check: 1, none: 1 });
 });
@@ -92,7 +92,7 @@ test('връзване: по име и курорт, непроверена вр
 test('API и страницата: снимка в резултатите, /api/hotel, CSP пуска снимки само от сайта; админ – преглед и ръчно връзване', async (t) => {
   const dir = tmp();
   const catalog = catalogFile(dir);
-  const content = new ContentStore(path.join(dir, 'content.json'));
+  const content = new ContentStore(path.join(dir, 'content.json'), null);
   content.put(rec('1', 'TEST PALACE & SPA', 'Сиде'));
   content.put(rec('2', 'SUNNY GARDEN CLUB', 'Алания'));
   content.match(catalog);
@@ -171,7 +171,7 @@ test('при равен резултат печели страницата с о
   const f = path.join(dir, 'catalog.json');
   // каталогът е слял два хотела: при AAA е ROYAL, при BBB е RESORT (грешка в каталога)
   fs.writeFileSync(f, JSON.stringify({ hotels: [{ id: 'H1', name: 'AQI PEGASOS ROYAL', area: 'ALANYA', links: { AAA: { code: 'R', name: 'AQI PEGASOS ROYAL', state: 'ok' }, BBB: { code: 'S', name: 'AQI PEGASOS RESORT', state: 'auto' } } }], blocked: [], nextId: 2 }));
-  const store = new ContentStore(path.join(dir, 'content.json'));
+  const store = new ContentStore(path.join(dir, 'content.json'), null);
   store.put(rec('10', 'AQI PEGASOS RESORT', 'Алания'));
   store.put(rec('11', 'AQI PEGASOS ROYAL', 'Алания'));
   store.match(new Catalog(f));
@@ -199,4 +199,22 @@ test('удобства от описанието: ключови думи, от�
   assert.ok(keys('Хотел, разположен непосредствено на морския бряг.').includes('sea'));
   assert.ok(keys('Плаж: Собствен, пясъчно-чакълест плаж.').includes('beach'));
   assert.deepStrictEqual(amenities([]), []);
+});
+
+test('наше описание по концепцията на хотела: показва се, без връзка към източника', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'own-'));
+  const own = path.join(dir, 'descriptions.json');
+  fs.writeFileSync(own, JSON.stringify({
+    H1: { basis: 'concept', year: 2026, checkedAt: '2026-12-01', sections: [{ title: 'Разположение', text: 'На първа линия в Алания.' }] },
+    H2: { source: 'https://hotel.example/', checkedAt: '2026-12-01', sections: [{ title: 'Плаж', text: 'Пясъчен плаж.' }] },
+  }));
+  const store = new ContentStore(path.join(dir, 'content.json'), own);
+  const a = store.full('H1');
+  assert.strictEqual(a.sections[0].text, 'На първа линия в Алания.');
+  assert.strictEqual(a.basis, 'concept');
+  assert.strictEqual(a.year, 2026);
+  assert.strictEqual(a.source, undefined, 'без връзка – концепциите идват от туроператор');
+  const b = store.full('H2');
+  assert.strictEqual(b.source, 'https://hotel.example/');
+  assert.strictEqual(b.basis, undefined);
 });
