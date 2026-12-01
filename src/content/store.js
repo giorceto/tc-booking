@@ -190,14 +190,15 @@ class ContentStore {
     const own = (!s || !(s.sections || []).length) && this.ownSections(hotelId);
     if (!s && !photos.length && !own) return null;
     const p = photos[0];
-    const sections = own ? own.sections : s.sections || [];
+    // само снимки от папката – без страница на сайта и без наше описание
+    const sections = own ? own.sections : (s && s.sections) || [];
     return {
       big: p ? p.big : null,
       thumb: p ? p.thumb : null,
       photos: photos.length,
       rating: s ? s.rating : null,
       reviews: s ? s.reviews : 0,
-      amenityKeys: (own ? this.amenitiesOwn(hotelId) : amenitiesOf(s)).map((a) => a.key),
+      amenityKeys: (own ? this.amenitiesOwn(hotelId) : s ? amenitiesOf(s) : []).map((a) => a.key),
       text: sections.map((x) => `${x.title}\n${x.text}`).join('\n'),
       fetchedAt: s ? s.fetchedAt || null : null,
     };
