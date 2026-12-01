@@ -59,15 +59,17 @@ function createSeo({ catalog, content = null, geo = null, legal = null, searchab
   const areaBySlug = (slug) => areaList().find((a) => areaSlug(a.area) === slug) || null;
 
   // Връзките към курортите в горната лента. current – курортът на страницата (на страницата на курорта – aria-current).
-  // На телефона „Още“ го няма – всички са в един ред, който се плъзга (затова „още“-курортите са и в реда, скрити на компютър).
+  // На телефона – само менюто „Курорти“ с всички (класът topnav-all).
   function topNav(current = '', isPage = false) {
     const list = areaList().filter((a) => a.hotels.length >= 3 || a.area === current).map((a) => a.area); // курорт с 1-2 хотела – само долу
     const order = [...TOP.filter((a) => list.includes(a)), ...list.filter((a) => !TOP.includes(a))];
-    const link = (a, cls = '') => `<a href="${areaPath(a)}"${cls ? ` class="${cls}"` : ''}${a === current ? (isPage ? ' aria-current="page"' : ' data-cur=""') : ''}>${esc(areaName(a))}</a>`;
+    const link = (a) => `<a href="${areaPath(a)}"${a === current ? (isPage ? ' aria-current="page"' : ' data-cur=""') : ''}>${esc(areaName(a))}</a>`;
     const main = order.slice(0, TOP_SHOWN);
     const more = order.slice(TOP_SHOWN);
-    return `<nav class="topnav" aria-label="Курорти">${main.map((a) => link(a)).join('')}${more.map((a) => link(a, 'm')).join('')}${more.length
-      ? `<details class="topnav-more"><summary${more.includes(current) ? ' data-cur=""' : ''}>Още курорти</summary><div class="topnav-menu">${more.map((a) => link(a)).join('')}</div></details>` : ''}</nav>`;
+    // на телефона: само „Курорти“ – меню с всички (иначе редът с курортите бута търсачката надолу)
+    return `<nav class="topnav" aria-label="Курорти">${main.map((a) => link(a)).join('')}${more.length
+      ? `<details class="topnav-more"><summary${more.includes(current) ? ' data-cur=""' : ''}>Още курорти</summary><div class="topnav-menu">${more.map((a) => link(a)).join('')}</div></details>` : ''}`
+      + `<details class="topnav-more topnav-all"><summary${current ? ' data-cur=""' : ''}>Курорти</summary><div class="topnav-menu">${order.map((a) => link(a)).join('')}</div></details></nav>`;
   }
 
   // Обща част: <head>, <base>, атрибутите на <body>, съдържанието

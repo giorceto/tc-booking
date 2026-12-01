@@ -106,6 +106,18 @@ function buildHome({ catalog, content, settings, searchable, hotelsOf = () => []
     ...pick(items.filter((x) => (starsOf(x.h) || 0) >= 5 && x.s.photos >= 8), 5, 1).map((x) => ({ image: x.s.big, hotelId: x.h.id, name: x.h.name, area: x.h.area })),
   ];
 
+  // първият екран: една снимка на конкретен хотел (админ → Начална страница), с името и курорта му отдолу.
+  // Снимката е първата от страницата на хотела в нашия сайт – значи е от този хотел. Без него – първият от горните.
+  let cover = null;
+  const ch = settings.coverHotel && catalog.get(settings.coverHotel);
+  const cs = ch && searchable(ch) && content ? content.summary(ch.id) : null;
+  // оригиналът от хотела (качен в админа) – ако има; иначе първата снимка от страницата му в сайта (до 1000 px)
+  if (cs && (cs.big || settings.coverImage)) cover = { image: settings.coverImage || cs.big, hotelId: ch.id, name: ch.name, area: ch.area, url: hotelPath(ch) };
+  else {
+    const x = hero.find((y) => y.hotelId);
+    if (x) cover = { image: x.image, hotelId: x.hotelId, name: x.name, area: x.area, url: hotelPath(catalog.get(x.hotelId)) };
+  }
+
   // курортите: броят хотели, които могат да се търсят; снимката – от админа или на най-добрия хотел там
   const count = new Map();
   for (const h of catalog.data.hotels) if (h.area && searchable(h)) count.set(h.area, (count.get(h.area) || 0) + 1);
@@ -115,7 +127,12 @@ function buildHome({ catalog, content, settings, searchable, hotelsOf = () => []
     .filter(([, n]) => n >= 5)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 12)
-    .map(([area, hotels]) => ({ area, hotels, url: areaPath(area), image: settings.areaImage(area) || (bestIn.get(area) ? bestIn.get(area).s.big : null) }));
+    .map(([area, hotels]) => {
+      const own = settings.areaImage(area);
+      const b = bestIn.get(area);
+      // imageHotel – от кой хотел е снимката (за надписа под нея); снимка от админа – без надпис
+      return { area, hotels, url: areaPath(area), image: own || (b ? b.s.big : null), imageHotel: !own && b ? b.h.name : null };
+    });
 
   // „Популярни хотели“ – избрани и подредени от админа (Настройки → Популярни хотели)
   const byId = new Map(items.map((x) => [x.h.id, x]));
@@ -144,7 +161,7 @@ function buildHome({ catalog, content, settings, searchable, hotelsOf = () => []
 
   const offices = settings.offices;
 
-  return { hero, areas, collections, promos, popular, banner, contacts, offices };
+  return { hero, cover, areas, collections, promos, popular, banner, contacts, offices };
 }
 
 // Промоцията на хотела за резултатите и страницата му (етикетът и заглавието), или null

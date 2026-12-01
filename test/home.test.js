@@ -53,8 +53,10 @@ function setup() {
 async function serve(t, s) {
   const users = new Users(path.join(s.dir, 'u.json'));
   users.add('ana', 'много-тайна-парола');
-  const admin = createAdmin({ bookings: new BookingStore(path.join(s.dir, 'b.json')), users, catalog: s.catalog, content: s.content, settings: s.settings, siteUrl: SITE, log: quiet });
-  const server = createServer({ engine: s.engine, catalog: s.catalog, bookings: null, admin, content: s.content, settings: s.settings, siteUrl: SITE, log: quiet });
+  const { MediaStore } = require('../src/media');
+  const media = new MediaStore(path.join(s.dir, 'media'));
+  const admin = createAdmin({ bookings: new BookingStore(path.join(s.dir, 'b.json')), users, catalog: s.catalog, content: s.content, settings: s.settings, media, siteUrl: SITE, log: quiet });
+  const server = createServer({ engine: s.engine, catalog: s.catalog, bookings: null, admin, content: s.content, settings: s.settings, media, siteUrl: SITE, log: quiet });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   t.after(() => {
     server.closeAllConnections();
@@ -68,7 +70,11 @@ async function serve(t, s) {
     return { status: r.status, json: await r.json() };
   };
   const get = async (p) => (await fetch(base + p)).json();
-  return { base, admin: admin_, get };
+  const upload = async (buf, type = 'image/jpeg') => {
+    const r = await fetch(`${base}/admin/api/media`, { method: 'POST', headers: { 'Content-Type': type, Cookie }, body: buf });
+    return { status: r.status, json: await r.json() };
+  };
+  return { base, admin: admin_, get, upload };
 }
 
 test('api/home: снимки, курорти, колекции; скритите курорти ги няма; нищо от доставчиците', async (t) => {
@@ -203,4 +209,45 @@ test('популярни хотели от админа: в api/home в него
   assert.ok(j.popular[0].image.startsWith(`${SITE}/img/BIG_`));
   const inCollections = j.collections.flatMap((c) => c.hotels.map((x) => x.hotelId));
   assert.ok(!inCollections.includes('H3') || inCollections.length >= 8, 'популярните отиват най-отзад в колекциите');
+});
+
+// JPEG с даден размер (само заглавката – достатъчна за проверката на размера)
+const jpeg = (w, h, pad = 0) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), Buffer.alloc(14), Buffer.from([0xff, 0xc0, 0x00, 0x11, 0x08, h >> 8, h & 255, w >> 8, w & 255, 0x03]), Buffer.alloc(9 + pad)]);
+
+test('оригинал от хотела: качване (вид, размер), /media/, снимката на първия екран и на курорт', async (t) => {
+  const s = setup();
+  const { base, admin, get, upload } = await serve(t, s);
+  const small = await upload(jpeg(1000, 666));
+  assert.strictEqual(small.status, 400);
+  assert.match(small.json.error, /1000 px/, 'като снимките от сайта – не');
+  assert.strictEqual((await upload(Buffer.from('<svg/>'), 'image/svg+xml')).status, 400, 'само JPEG/PNG/WebP');
+  assert.strictEqual((await fetch(`${base}/admin/api/media`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: jpeg(2400, 1600) })).status, 401, 'само с вход');
+  const ok = await upload(jpeg(2400, 1600));
+  assert.strictEqual(ok.status, 200);
+  assert.deepStrictEqual([ok.json.width, ok.json.height], [2400, 1600]);
+  assert.match(ok.json.url, /^media\/[0-9a-f]{20}\.jpg$/);
+  const f = await fetch(`${base}/${ok.json.url}`);
+  assert.strictEqual(f.status, 200);
+  assert.strictEqual(f.headers.get('content-type'), 'image/jpeg');
+  assert.match(f.headers.get('cache-control'), /immutable/);
+  assert.strictEqual((await fetch(`${base}/media/../settings.json`)).status, 404);
+
+  // първият екран: хотелът + качения оригинал
+  const withPhoto = s.catalog.data.hotels.find((h) => s.content.summary(h.id) && s.content.summary(h.id).big);
+  await admin('/admin/api/cover', { hotelId: withPhoto.id });
+  const cover = (await get('/api/home')).cover;
+  assert.ok(cover && cover.hotelId === withPhoto.id && cover.image.startsWith(SITE), 'без качена – снимката от сайта');
+  let r = await admin('/admin/api/cover', { hotelId: cover.hotelId, image: 'media/0000000000000000aaaa.jpg' });
+  assert.strictEqual(r.status, 400, 'само качен файл');
+  r = await admin('/admin/api/cover', { hotelId: cover.hotelId, image: ok.json.url });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual((await get('/api/home')).cover.image, ok.json.url);
+  // курорт – качен оригинал
+  r = await admin('/admin/api/area-image', { area: 'SIDE', url: ok.json.url });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual((await get('/api/home')).areas[0].image, ok.json.url);
+  // друг хотел – оригиналът не остава под чуждо име
+  const other = s.catalog.data.hotels.find((h) => h.id !== cover.hotelId);
+  await admin('/admin/api/cover', { hotelId: other.id, image: '' });
+  assert.notStrictEqual((await get('/api/home')).cover.image, ok.json.url);
 });

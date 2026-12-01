@@ -15,6 +15,7 @@ const { Geo } = require('./catalog/geo');
 const { HotDeals } = require('./content/hot');
 const { refreshCatalog, scheduleDaily } = require('./catalog/refresh');
 const { Settings } = require('./settings');
+const { MediaStore } = require('./media');
 const { RoomStore } = require('./catalog/roomstore');
 const { ROOT, PORT, HOST, CORS_ORIGIN, CACHE_MIN, SITE_URL, HERO_IMAGE, LOGO_URL, MAP_TILES, MAP_ATTRIBUTION, CATALOG_TIME, HOT_TIME, PUBLIC_URL, SEO_INDEX, operators } = require('./config');
 
@@ -77,9 +78,11 @@ scheduleDaily(HOT_TIME, () => settings.hotEnabled && hot.run().catch((e) => log.
 if (hot.ageHours() > 30) setTimeout(() => settings.hotEnabled && hot.run().catch((e) => log.error('[горещи]', e)), 5 * 60000).unref();
 
 const opNames = Object.fromEntries(operators.map((o) => [o.id, o.name]));
-const admin = createAdmin({ bookings, users, content, catalog, catalogJob, settings, rooms, hot, opNames, siteUrl: SITE_URL, log });
+// оригиналите от хотелите, качени от админа (снимката на първия екран, курортите)
+const media = new MediaStore(path.join(ROOT, 'data', 'media'));
+const admin = createAdmin({ bookings, users, content, catalog, catalogJob, settings, media, rooms, hot, opNames, siteUrl: SITE_URL, log });
 
-const server = createServer({ engine, catalog, bookings, admin, content, settings, geo, hot, publicUrl: PUBLIC_URL, seoIndex: SEO_INDEX, mapTiles: MAP_TILES, mapAttribution: MAP_ATTRIBUTION, siteUrl: SITE_URL, heroImage: HERO_IMAGE, logoUrl: LOGO_URL, corsOrigin: CORS_ORIGIN, log });
+const server = createServer({ engine, catalog, bookings, admin, content, settings, media, geo, hot, publicUrl: PUBLIC_URL, seoIndex: SEO_INDEX, mapTiles: MAP_TILES, mapAttribution: MAP_ATTRIBUTION, siteUrl: SITE_URL, heroImage: HERO_IMAGE, logoUrl: LOGO_URL, corsOrigin: CORS_ORIGIN, log });
 server.listen(PORT, HOST, () => {
   log.info(`TC Booking API: http://${HOST}:${PORT}/api/health`);
   log.info(`  каталог: ${path.relative(ROOT, catalogFile)} (${catalog.data.hotels.length} хотела, ${catalog.review().length} връзки за проверка – не се ползват за цени)`);

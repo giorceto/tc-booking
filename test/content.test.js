@@ -133,7 +133,7 @@ test('API и страницата: снимка в резултатите, /api/
   const html = await page.text();
   assert.ok(html.includes(`<img src="${SITE}/img/logo.png"`), 'логото от сайта');
   assert.ok(html.includes('<a class="logo" href="./">'), 'логото води към началото на търсачката (busrent.eu/book/), не към сайта');
-  assert.ok(html.includes(`<img class="hero-img on" src="${SITE}/img/SNIMKI/`), 'голямата снимка от сайта');
+  assert.ok(html.includes('<figure id="cover" class="cover"') && !html.includes('hero-img'), 'една снимка на хотел (api/home → cover), без смяна на снимки');
   assert.ok(!html.includes('<!--LOGO-->') && !html.includes('<!--HERO-->'));
 
   // админ

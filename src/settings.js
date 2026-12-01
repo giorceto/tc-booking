@@ -12,12 +12,14 @@
 //   banner      – лентата под търсачката: { text, code, active }
 //   areaImages  – снимка на курорт на началната страница: { SIDE: 'https://www.tours-club.com/…' }
 //   hotEnabled  – „Горещи цени“ на началната страница (по подразбиране да)
+//   coverHotel  – хотелът със снимката на първия екран (H-номер; по подразбиране Letoonia Club & Hotel, Фетие)
 //   hotDates    – датите за „Горещи цени“ от админа: [{ id, date, nights, adults, label, hotels: [H…] }]; празно – автоматично
 const fs = require('fs');
 const path = require('path');
 const { promoValid, normCode } = require('./promo');
+const { isMediaUrl } = require('./media');
 
-const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {}, hotEnabled: true, hotDates: [] };
+const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {}, hotEnabled: true, hotDates: [], coverHotel: 'H545' };
 const MAX_POPULAR = 12;
 const CONTACT_FIELDS = ['phone', 'viber', 'whatsapp', 'email', 'address', 'hours', 'emergency', 'license', 'company', 'eik', 'seat', 'bank'];
 const LONG_FIELDS = { address: 200, seat: 200, bank: 200 };
@@ -224,6 +226,25 @@ class Settings {
   }
 
 
+  get coverHotel() {
+    return this.data.coverHotel || '';
+  }
+
+  // снимката на първия екран – качен оригинал (media/…); празно – първата снимка на хотела от сайта
+  get coverImage() {
+    return this.data.coverImage || '';
+  }
+
+  setCoverHotel(id, image) {
+    const v = String(id || '').trim().toUpperCase();
+    if (v && !/^H\d+$/.test(v)) throw new Error('Хотелът: H-номер, напр. H545');
+    if (image !== undefined && image && !isMediaUrl(image)) throw new Error('Снимката: качен файл (media/…)');
+    this.data.coverHotel = v;
+    if (image !== undefined) this.data.coverImage = v ? String(image || '') : '';
+    this.save();
+    return v;
+  }
+
   get banner() {
     return { text: '', code: '', active: false, ...(this.data.banner || {}) };
   }
@@ -246,7 +267,7 @@ class Settings {
     const a = String(area || '').trim().toUpperCase();
     const u = String(url || '').trim();
     if (!a) throw new Error('Няма курорт');
-    if (u && !(siteUrl && u.startsWith(`${siteUrl}/`))) throw new Error(`Снимката трябва да е от ${siteUrl || 'нашия сайт'}`);
+    if (u && !isMediaUrl(u) && !(siteUrl && u.startsWith(`${siteUrl}/`))) throw new Error(`Снимката трябва да е от ${siteUrl || 'нашия сайт'} или качена тук`);
     this.data.areaImages = { ...(this.data.areaImages || {}) };
     if (u) this.data.areaImages[a] = u;
     else delete this.data.areaImages[a];
