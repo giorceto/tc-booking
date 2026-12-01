@@ -1818,21 +1818,48 @@ function offerCard(x, checked) {
         h('div', { class: 'offer-act', 'aria-hidden': 'true' }, h('span', { class: 'btn-line' }, 'Провери цената')))));
 }
 
-function hotelTile(x) {
+function hotelTile(x, group = '') {
+  // етикетът върху снимката – първото удобство, което не е самият раздел (напр. в „Аквапарк“ – „Собствен плаж“)
+  const tag = (x.tags || []).find((k) => k !== group && !(group === 'beach' && (k === 'sea' || k === 'sand')));
   return h('article', { class: 'tile' },
     h('a', { class: 'tile-btn', href: x.url, onclick: spa(() => goHotel(x.hotelId, x.name, x.url)) },
       h('span', { class: 'tile-img' }, x.image ? h('img', { src: x.image, alt: '', loading: 'lazy', decoding: 'async' }) : null,
-        x.rating ? h('span', { class: 'tile-score' }, x.rating.toFixed(1)) : null),
+        tag ? h('span', { class: 'tile-badge' }, TAG_LABEL[tag] || tag) : null),
       h('span', { class: 'tile-body' },
         h('strong', { class: 'tile-name' }, niceName(x.name)),
-        h('span', { class: 'tile-meta' }, areaName(x.area), x.stars ? [' · ', starStr(x.stars)] : null),
-        x.tags && x.tags.length ? h('span', { class: 'tile-tags' }, x.tags.map((k) => TAG_LABEL[k] || k).join(' · ')) : null,
+        h('span', { class: 'tile-meta' }, `${areaName(x.area)}, Турция`, x.stars ? [' · ', starStr(x.stars)] : null),
         scoreEl(x.rating, x.reviews))));
 }
 
+// „Хотели за всеки стил почивка“: раздели (подчертани), под тях – ред от карти
+function styleBand(groups) {
+  const body = h('div', { id: 'style-panel', role: 'tabpanel', 'aria-labelledby': 'h-style' });
+  const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Стил почивка' });
+  const draw = (key, focus) => {
+    HOME.style = key;
+    const g = groups.find((x) => x.key === key) || groups[0];
+    fill(tabs, groups.map((x) => h('button', {
+      type: 'button', role: 'tab', class: 'tab', 'aria-selected': String(x.key === g.key), tabindex: x.key === g.key ? '0' : '-1', 'aria-controls': 'style-panel',
+      onclick: () => draw(x.key),
+      onkeydown: (e) => {
+        const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!k) return;
+        e.preventDefault();
+        const i = groups.findIndex((y) => y.key === g.key);
+        draw(groups[(i + k + groups.length) % groups.length].key, true);
+      },
+    }, x.key === 'popular' ? 'Популярни' : x.title)));
+    fill(body, g.sub ? h('p', { class: 'sec-note' }, g.sub) : null, scroller(g.hotels.map((x) => hotelTile(x, g.key))));
+    if (focus) tabs.querySelector('[aria-selected="true"]').focus();
+  };
+  draw(groups.some((x) => x.key === HOME.style) ? HOME.style : groups[0].key);
+  return h('section', { class: 'sec', 'aria-labelledby': 'h-style' },
+    h('div', { class: 'wrap' }, h('div', { class: 'sec-head' }, h('h2', { id: 'h-style' }, 'Хотели за всеки стил почивка')), tabs, body));
+}
+
 // Хоризонтален ред с картички и стрелки (на телефона – с пръст)
-function scroller(items) {
-  const row = h('div', { class: 'hrow', tabindex: '0', role: 'group' }, items);
+function scroller(items, cls = '') {
+  const row = h('div', { class: `hrow${cls ? ` ${cls}` : ''}`, tabindex: '0', role: 'group' }, items);
   const by = (d) => () => row.scrollBy({ left: d * row.clientWidth * 0.9, behavior: reduceMotion() ? 'auto' : 'smooth' });
   // стрелките – само когато има какво да се плъзга
   const wrap = h('div', { class: 'hrow-wrap' });
@@ -1854,18 +1881,20 @@ function renderHome() {
   const bands = [];
   if (d && d.hot && d.hot.items.length) bands.push(hotBand(d.hot));
   if (d && d.promos.length) bands.push(sec('h-promos', 'Промоции', 'Подбрани от нашия екип. Отстъпката от кода се показва след проверка при търсенето.', h('div', { class: 'promo-grid' }, d.promos.map(promoCard))));
-  // курорти: карти със снимка и броя хотели – истинските имена и адреси
+  // курорти: квадратни снимки с името върху тях (като „Find your next destination“) – истинските имена и адреси
   const areas = d && d.areas.length ? d.areas : S.areas.slice(0, 12).map((a) => ({ ...a, image: null }));
   if (areas.length) {
-    bands.push(sec('h-areas', 'Курорти в Турция', 'Изберете курорт – ще видите всички хотели в него със свободни стаи и цени за вашите дати.',
-      h('ul', { class: 'resorts-grid' }, areas.map((a) => h('li', null,
-        h('a', { class: 'resort-card', href: a.url || `kurort/${a.area.toLowerCase()}/`, onclick: spa(() => goArea(a.area)) },
-          h('span', { class: 'ri' }, a.image ? h('img', { src: a.image, alt: '', loading: 'lazy', decoding: 'async' }) : null),
-          h('span', null, h('strong', null, areaName(a.area)), h('small', null, plural(a.hotels, 'хотел', 'хотела'))))))),
+    bands.push(sec('h-areas', 'Курорти в Турция', null,
+      scroller(areas.map((a) => h('a', { class: 'dest', href: a.url || `kurort/${a.area.toLowerCase()}/`, onclick: spa(() => goArea(a.area)) },
+        a.image ? h('img', { src: a.image, alt: '', loading: 'lazy', decoding: 'async' }) : null,
+        h('span', { class: 'dest-txt' }, h('strong', null, areaName(a.area)), h('small', null, plural(a.hotels, 'хотел', 'хотела'))))), 'dests'),
       S.areas.length > areas.length ? h('p', { class: 'resorts-more' }, `Още ${plural(S.areas.length - areas.length, 'курорт', 'курорта')} – в менюто „Още курорти“ горе или в търсачката.`) : null));
   }
-  if (d && d.popular && d.popular.length) bands.push(sec('h-popular', 'Популярни хотели', 'Подбрани от нашия екип.', scroller(d.popular.map(hotelTile))));
-  for (const c of (d && d.collections) || []) bands.push(sec(`h-col-${c.key}`, c.title, c.sub, scroller(c.hotels.map(hotelTile))));
+  // хотели за всеки стил почивка: една секция с раздели – популярните и колекциите
+  const groups = [];
+  if (d && d.popular && d.popular.length) groups.push({ key: 'popular', title: 'Популярни', sub: 'Подбрани от нашия екип', hotels: d.popular });
+  for (const c of (d && d.collections) || []) groups.push(c);
+  if (groups.length) bands.push(styleBand(groups));
   fill(box, bands);
 }
 
@@ -1876,10 +1905,10 @@ function renderBanner() {
   box.hidden = !b || S.view === 'hotel';
   if (box.hidden) return;
   const used = S.promo && b.code && S.promo.code === b.code;
-  fill(box, h('strong', null, b.text),
+  fill(box, h('span', { class: 'camp-ico', 'aria-hidden': 'true' }, '%'), h('strong', null, b.text),
     b.code ? (used
       ? h('span', { class: 'on' }, `Код ${b.code} е приложен`)
-      : h('button', { type: 'button', class: 'link-btn', 'aria-controls': 'promo-input', onclick: () => usePromoCode(b.code) }, `Използвай код ${b.code}`)) : null);
+      : h('button', { type: 'button', class: 'camp-btn', 'aria-controls': 'promo-input', onclick: () => usePromoCode(b.code) }, `Използвай код ${b.code}`)) : null);
 }
 
 // Кодът от кампанията – в полето за промокод и проверка

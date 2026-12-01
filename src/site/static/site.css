@@ -776,3 +776,77 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
 .deal-note { margin: 0 0 16px; padding: 12px 14px; border-left: 3px solid var(--ok); background: var(--ok-soft); border-radius: 0 var(--r) var(--r) 0; }
 .deal-note.warn { border-left-color: var(--warn); background: var(--warn-soft); }
 .status .loading { font-size: 16px; color: var(--ink-2); }
+
+/* ---------- ориентир Expedia: снимката под горната лента, раздели, карти, курорти ---------- */
+/* началната страница: снимката е под горната лента – логото и курортите са бели върху нея */
+body.is-home .top { position: absolute; top: 0; left: 0; right: 0; background: transparent; border-bottom: 0; }
+body.is-home .logo img { filter: brightness(0) invert(1) drop-shadow(0 1px 3px rgba(0, 0, 0, .35)); }
+body.is-home .brand { color: #fff; }
+body.is-home .topnav > a, body.is-home .topnav summary { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
+body.is-home .topnav > a:hover, body.is-home .topnav summary:hover { background: rgba(255, 255, 255, .16); }
+body.is-home .topnav > a[aria-current], body.is-home .topnav > a[data-cur], body.is-home .topnav summary[data-cur] { color: #fff; background: rgba(255, 255, 255, .24); }
+body.is-home .topnav :focus-visible { outline-color: #fff; }
+body.is-home .first { min-height: 480px; padding-top: 120px; }
+/* горната лента над снимката: малко по-тъмно горе, за да се четат белите букви (без цветни преливания) */
+body.is-home .cover::before { content: ''; position: absolute; inset: 0 0 auto; height: 96px; z-index: 1; background: rgba(10, 22, 34, .25); }
+.cover figcaption { top: auto; bottom: 86px; }
+
+/* кампания: тъмна заоблена лента с бутон (до промокода) */
+.sf-under { display: grid; gap: 12px; }
+.campaign { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 16px 14px 14px; border-radius: 14px; background: #0f2238; color: #fff; font-size: 16px; }
+.campaign strong { flex: 1; min-width: 200px; font-weight: 600; }
+.camp-ico { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #f2b632; color: #0f2238; font-weight: 800; font-size: 18px; flex: none; }
+.camp-btn { border: 0; border-radius: 999px; padding: 9px 18px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; transition: transform 120ms var(--ease-out), background-color 120ms; }
+.camp-btn:hover { background: #2f7fe0; }
+.camp-btn:active { transform: scale(.97); }
+.campaign .on { color: #8fe0a2; font-weight: 600; }
+.campaign :focus-visible { outline-color: #fff; }
+
+/* раздели: подчертаният е избраният */
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); margin: 6px 0 18px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; padding: 12px 16px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--ink-2); font-weight: 600; font-size: 15.5px; cursor: pointer; white-space: nowrap; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.tab:focus-visible { outline-offset: -2px; }
+/* периодите на „Горещи цени“ – същите раздели, с датите отдолу */
+.periods { gap: 4px; border-bottom: 1px solid var(--line); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; }
+.period { border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; border-radius: 0; padding: 8px 16px 10px; background: none; color: var(--ink-2); }
+.period:hover { color: var(--ink); border-color: transparent; }
+.period[aria-selected="true"] { background: none; color: var(--ink); border-bottom-color: var(--ink); }
+.period[aria-selected="true"] span { color: var(--ink-2); }
+#h-hot + .periods, .sec-head .periods { margin-top: 4px; }
+
+/* карти: светлосива рамка, снимката вътре със заоблени ъгли, етикет върху снимката */
+.offer, .tile-btn { background: #f4f4f2; border: 0; border-radius: 22px; padding: 8px; }
+.offer-img, .tile-img { border-radius: 16px; overflow: hidden; }
+.offer-body, .tile-body { padding: 12px 10px 10px; }
+.tile-badge { position: absolute; left: 12px; top: 12px; max-width: calc(100% - 24px); padding: 5px 12px; border-radius: 999px; background: #1a1d21; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.offer-price { border-top-color: #e3e3df; }
+.offer-act .btn-line { background: var(--surface); }
+@media (hover: hover) { .offer:hover, .tile-btn:hover { box-shadow: 0 6px 20px rgba(26, 29, 33, .12); } }
+
+/* курорти: квадратни снимки с името в средата */
+.hrow.dests { grid-auto-columns: 184px; }
+.dest { position: relative; display: block; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; background: var(--soft); color: #fff; text-decoration: none; scroll-snap-align: start; }
+.dest img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 300ms var(--ease-out); }
+.dest::after { content: ''; position: absolute; inset: 0; background: rgba(10, 22, 34, .3); transition: background-color 200ms; }
+.dest-txt { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; text-align: center; gap: 2px; padding: 8px; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
+.dest-txt strong { font-size: 20px; font-weight: 700; }
+.dest-txt small { font-size: 14px; opacity: .95; }
+@media (hover: hover) { .dest:hover img { transform: scale(1.05); } .dest:hover::after { background: rgba(10, 22, 34, .42); } }
+.dest:focus-visible { outline-offset: 3px; }
+
+@media (max-width: 900px) {
+  body.is-home .topnav-all summary { color: #fff; }
+}
+@media (max-width: 700px) {
+  body.is-home .first { min-height: 0; padding-top: 96px; }
+  body.is-home .cover::before { height: 72px; }
+  .cover figcaption { bottom: 64px; }
+  .hrow.dests { grid-auto-columns: 42%; }
+  .offer, .tile-btn { border-radius: 18px; padding: 6px; }
+  .campaign { padding: 12px; font-size: 15px; }
+  .campaign strong { min-width: 0; }
+  .camp-btn { width: 100%; }
+}
