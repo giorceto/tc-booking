@@ -146,7 +146,7 @@ test('с SEO_INDEX и PUBLIC_URL: sitemap.xml и robots.txt; url в API-то', a
 test('горната лента: курортите като връзки, отбелязан текущият, скритите ги няма, „Още“ след седмия', async (t) => {
   const get = await serve(t);
   const home = (await get('/')).text;
-  assert.ok(home.includes('<nav class="topnav" aria-label="Курорти"><a href="kurort/side/">Сиде</a></nav>'), 'само показваните курорти, без Истанбул');
+  assert.ok(home.includes('<nav class="topnav" aria-label="Курорти"><a href="kurort/side/">Сиде</a><details class="topnav-more topnav-all"><summary>Курорти</summary><div class="topnav-menu"><a href="kurort/side/">Сиде</a></div></details></nav>'), 'само показваните курорти, без Истанбул; на телефона – меню „Курорти“');
   assert.ok((await get('/kurort/side/')).text.includes('<a href="kurort/side/" aria-current="page">Сиде</a>'));
   assert.ok((await get('/hotel/sea-palace-b-h1/')).text.includes('<a href="kurort/side/" data-cur="">Сиде</a>'), 'на хотела – курортът му е отбелязан');
 
@@ -159,11 +159,14 @@ test('горната лента: курортите като връзки, от�
   const nav = html.slice(html.indexOf('<nav class="topnav"'), html.indexOf('</nav>') + 6);
   const shown = [...nav.replace(/<details.*<\/details>/, '').matchAll(/<a href="kurort\/([a-z-]+)\/"(?! class="m")[^>]*>/g)].map((m) => m[1]);
   assert.deepStrictEqual(shown, ['antalya', 'belek', 'side', 'alanya', 'kemer', 'bodrum', 'marmaris']);
-  const more = [...nav.slice(nav.indexOf('<details')).matchAll(/kurort\/([a-z-]+)\//g)].map((m) => m[1]);
+  const moreHtml = nav.slice(nav.indexOf('<details'), nav.indexOf('</details>'));
+  const more = [...moreHtml.matchAll(/kurort\/([a-z-]+)\//g)].map((m) => m[1]);
   assert.deepStrictEqual(more, ['kusadasi', 'fethiye', 'ayvalik']);
   assert.ok(nav.includes('<summary data-cur="">Още курорти</summary>'), 'текущият е в „Още“ – отбелязано');
-  assert.ok(nav.includes('<a href="kurort/fethiye/" class="m" aria-current="page">Фетие</a>'), 'на телефона и „още“-курортите са в реда');
-  assert.ok(nav.includes('<a href="kurort/ayvalik/" class="m">Айвалък</a>'));
+  // на телефона – менюто „Курорти“ с всички, текущият отбелязан
+  const all = nav.slice(nav.indexOf('topnav-all'));
+  assert.deepStrictEqual([...all.matchAll(/kurort\/([a-z-]+)\//g)].map((m) => m[1]), [...shown, 'kusadasi', 'fethiye', 'ayvalik']);
+  assert.ok(all.includes('<summary data-cur="">Курорти</summary>') && all.includes('<a href="kurort/fethiye/" aria-current="page">Фетие</a>'));
 });
 
 test('контакти, общи условия, поверителност, бисквитки – страници на сайта, без връзки към tours-club.com', async (t) => {

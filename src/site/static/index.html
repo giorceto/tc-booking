@@ -6,54 +6,60 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--HEAD-->
 <!--MAP-->
+<link rel="preload" href="fonts/source-sans-3-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 <script src="map.js" defer></script>
 <script src="site.js" defer></script>
 </head>
 <body data-page="">
+<a class="skip" href="#where">Към търсенето</a>
 <header class="top">
-  <div class="wrap topbar"><!--LOGO--><span class="tag">Хотели в Турция</span><!--TOPNAV--></div>
+  <div class="wrap topbar"><!--LOGO--><!--TOPNAV--></div>
 </header>
 
-<section id="hero" class="hero">
-  <!--HERO-->
-</section>
-
 <main class="wrap">
-  <form id="search" class="search-card" autocomplete="off" novalidate>
-    <div class="pill">
-      <div class="seg where">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>
-        <input id="where" type="text" role="combobox" aria-label="Курорт или хотел" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" placeholder="Къде? Курорт или хотел" spellcheck="false">
-        <ul id="suggest" class="suggest pop" role="listbox" aria-label="Предложения" hidden></ul>
-      </div>
-      <div class="seg dates">
-        <button type="button" id="dates-btn" class="seg-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="cal">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-          <span class="seg-text"><span id="dates-text" class="seg-value placeholder">Изберете дати</span><span id="dates-sub" class="seg-sub" hidden></span></span>
-        </button>
-        <div id="cal" class="pop cal-pop" role="dialog" aria-label="Дати на престоя" hidden></div>
-      </div>
-      <div class="seg pax">
-        <button type="button" id="pax-btn" class="seg-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pax">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg>
-          <span class="seg-text"><span id="pax-text" class="seg-value">2 възрастни</span><span class="seg-sub">1 стая</span></span>
-        </button>
-        <div id="pax" class="pop pax-pop" role="dialog" aria-label="Гости" hidden></div>
-      </div>
-      <button type="submit" class="go">Търси</button>
+  <section id="first" class="first" aria-labelledby="first-title">
+    <div class="first-main">
+      <h1 id="first-title" class="first-title">Хотели в Турция</h1>
+      <p id="banner" class="campaign" hidden></p>
+      <form id="search" class="sf" autocomplete="off" novalidate>
+        <div class="sf-field seg where">
+          <label class="sf-label" for="where">Курорт или хотел</label>
+          <input id="where" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" aria-describedby="where-err" placeholder="Например Сиде или Rixos" spellcheck="false">
+          <div id="where-sel" class="where-sel" aria-hidden="true"></div>
+          <p id="where-err" class="sf-err" hidden></p>
+          <ul id="suggest" class="suggest pop" role="listbox" aria-label="Курорти и хотели" hidden></ul>
+        </div>
+        <div class="sf-row">
+          <div class="sf-field seg dates">
+            <span id="dates-label" class="sf-label">Дати</span>
+            <button type="button" id="dates-btn" class="sf-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="cal" aria-labelledby="dates-label dates-text dates-sub" aria-describedby="dates-err">
+              <span id="dates-text" class="sf-value placeholder">Настаняване – напускане</span>
+              <span id="dates-sub" class="sf-sub" hidden></span>
+            </button>
+            <p id="dates-err" class="sf-err" hidden></p>
+            <div id="cal" class="pop cal-pop" role="dialog" aria-label="Дати на престоя" hidden></div>
+          </div>
+          <div class="sf-field seg pax">
+            <span id="pax-label" class="sf-label">Гости и стаи</span>
+            <button type="button" id="pax-btn" class="sf-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pax" aria-labelledby="pax-label pax-text pax-sub" aria-describedby="pax-err">
+              <span id="pax-text" class="sf-value">2 възрастни</span>
+              <span id="pax-sub" class="sf-sub">1 стая</span>
+            </button>
+            <p id="pax-err" class="sf-err" hidden></p>
+            <div id="pax" class="pop pax-pop" role="dialog" aria-label="Гости и стаи" hidden></div>
+          </div>
+        </div>
+        <div class="sf-actions">
+          <button type="submit" class="go"><span class="go-txt">Търси хотели</span></button>
+          <div id="promo" class="promo"></div>
+        </div>
+      </form>
+      <p id="form-error" class="form-error" role="alert"></p>
+      <p class="first-note">Цените са за целия престой в една стая и включват отстъпката за ранно записване. Плащате след потвърждение.</p>
     </div>
-    <div class="card-foot">
-      <ul class="perks">
-        <li>Цени в реално време</li>
-        <li>Ранното записване е включено в цената</li>
-        <li>Плащане след потвърждение</li>
-      </ul>
-      <div id="promo" class="promo"></div>
-    </div>
-  </form>
-  <p id="form-error" class="form-error" role="alert"></p>
-  <div id="banner" class="banner" hidden></div>
+    <figure id="cover" class="cover" hidden></figure>
+  </section>
   <!--SEO-->
 
   <section id="status" class="status" aria-live="polite"></section>

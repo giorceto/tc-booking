@@ -77,6 +77,7 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     ['POST', /^\/admin\/api\/contacts$/, contactsSet],
     ['POST', /^\/admin\/api\/offices$/, officesSet],
     ['POST', /^\/admin\/api\/area-image$/, areaImageSet],
+    ['POST', /^\/admin\/api\/cover$/, coverSet],
     ['GET', /^\/admin\/api\/hotel-photos\/(H\d+)$/, hotelPhotos],
     ['GET', /^\/admin\/api\/hot$/, hotStatus],
     ['POST', /^\/admin\/api\/hot\/(run|on|off)$/, hotAction],
@@ -472,6 +473,10 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
       contacts: settings.contacts,
       offices: settings.offices,
       areaImages: settings.data.areaImages || {},
+      cover: (() => {
+        const h = settings.coverHotel && catalog.get(settings.coverHotel);
+        return { hotelId: settings.coverHotel, name: h ? h.name : '', area: h ? h.area : '', thumb: h ? thumbOf(h.id) : null };
+      })(),
       siteUrl,
     };
   }
@@ -514,6 +519,16 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     needSettings();
     const list = bad(() => settings.setOffices(body && body.offices));
     log.info(`[admin] ${user}: офиси на сайта (${list.length})`);
+    return homeSettings();
+  }
+
+  // снимката на първия екран: първата снимка на хотела от нашия сайт
+  function coverSet({ body, user }) {
+    needSettings();
+    const id = String((body && body.hotelId) || '').trim().toUpperCase();
+    if (id && !catalog.get(id)) throw new HttpError(400, 'Няма такъв хотел в каталога');
+    bad(() => settings.setCoverHotel(id));
+    log.info(`[admin] ${user}: снимка на първия екран – ${id || 'автоматично'}`);
     return homeSettings();
   }
 

@@ -29,6 +29,9 @@ const { createLegal } = require('../site/legal');
 const SITE_DIR = path.join(__dirname, '..', 'site', 'static');
 const SITE_FILES = [['/', 'index.html', 'text/html; charset=utf-8'], ['/site.js', 'site.js', 'text/javascript; charset=utf-8'], ['/map.js', 'map.js', 'text/javascript; charset=utf-8'], ['/site.css', 'site.css', 'text/css; charset=utf-8']]
   .map(([url, f, type]) => [url, { text: fs.readFileSync(path.join(SITE_DIR, f), 'utf8'), type }]);
+// шрифтът Source Sans 3 (SIL OFL, src/site/static/fonts/OFL.txt) – от нашия сървър, без Google Fonts
+const FONT_FILES = Object.fromEntries(fs.readdirSync(path.join(SITE_DIR, 'fonts')).filter((f) => f.endsWith('.woff2'))
+  .map((f) => [`/fonts/${f}`, fs.readFileSync(path.join(SITE_DIR, 'fonts', f))]));
 const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 // Страницата с логото и голямата снимка от нашия сайт (ако е зададен) – попълва се веднъж при старт.
@@ -53,7 +56,7 @@ const originOf = (u) => {
   }
 };
 const siteHeaders = (siteUrl, mapTiles = '') => ({
-  'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:${[siteUrl, mapTiles].map(originOf).filter(Boolean).map((o) => ` ${o}`).join('')}; base-uri 'self'; form-action 'none'; frame-ancestors 'self'`, // <base> на страниците за Google (src/site/seo.js)
+  'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:${[siteUrl, mapTiles].map(originOf).filter(Boolean).map((o) => ` ${o}`).join('')}; base-uri 'self'; form-action 'none'; frame-ancestors 'self'`, // <base> на страниците за Google (src/site/seo.js)
   'Referrer-Policy': 'strict-origin-when-cross-origin',
 });
 
@@ -150,6 +153,12 @@ function createApp({ engine, catalog, bookings, admin, content, settings, geo = 
         res.end(req.method === 'HEAD' ? undefined : body);
         return;
       }
+    }
+    const font = FONT_FILES[url.pathname];
+    if (font && (req.method === 'GET' || req.method === 'HEAD')) {
+      res.writeHead(200, { 'Content-Type': 'font/woff2', 'Content-Length': font.length, 'Cache-Control': 'public, max-age=31536000, immutable' });
+      res.end(req.method === 'HEAD' ? undefined : font);
+      return;
     }
     const page = SITE[url.pathname];
     if (page && (req.method === 'GET' || req.method === 'HEAD')) {

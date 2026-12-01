@@ -12,12 +12,13 @@
 //   banner      – лентата под търсачката: { text, code, active }
 //   areaImages  – снимка на курорт на началната страница: { SIDE: 'https://www.tours-club.com/…' }
 //   hotEnabled  – „Горещи цени“ на началната страница (по подразбиране да)
+//   coverHotel  – хотелът със снимката на първия екран (H-номер; по подразбиране Letoonia Club & Hotel, Фетие)
 //   hotDates    – датите за „Горещи цени“ от админа: [{ id, date, nights, adults, label, hotels: [H…] }]; празно – автоматично
 const fs = require('fs');
 const path = require('path');
 const { promoValid, normCode } = require('./promo');
 
-const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {}, hotEnabled: true, hotDates: [] };
+const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {}, hotEnabled: true, hotDates: [], coverHotel: 'H545' };
 const MAX_POPULAR = 12;
 const CONTACT_FIELDS = ['phone', 'viber', 'whatsapp', 'email', 'address', 'hours', 'emergency', 'license', 'company', 'eik', 'seat', 'bank'];
 const LONG_FIELDS = { address: 200, seat: 200, bank: 200 };
@@ -223,6 +224,18 @@ class Settings {
     return out;
   }
 
+
+  get coverHotel() {
+    return this.data.coverHotel || '';
+  }
+
+  setCoverHotel(id) {
+    const v = String(id || '').trim().toUpperCase();
+    if (v && !/^H\d+$/.test(v)) throw new Error('Хотелът: H-номер, напр. H545');
+    this.data.coverHotel = v;
+    this.save();
+    return v;
+  }
 
   get banner() {
     return { text: '', code: '', active: false, ...(this.data.banner || {}) };

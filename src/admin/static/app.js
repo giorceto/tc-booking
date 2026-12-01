@@ -1036,6 +1036,14 @@ function drawHome(box, r) {
   const aSel = h('select', { 'aria-label': 'Курорт' }, Object.entries(AREA_NAMES).map(([k, n]) => h('option', { value: k }, n)));
   const aUrl = h('input', { placeholder: `${r.siteUrl}/img/…jpg`, 'aria-label': 'Адрес на снимката', class: 'h-wide' });
   const custom = Object.entries(r.areaImages);
+  // снимката на първия екран
+  const cIn2 = h('input', { value: r.cover.hotelId || '', placeholder: 'H-номер, напр. H545', 'aria-label': 'Хотел за първия екран', class: 'promo-code' });
+  const coverBox = h('section', { class: 'markup-box' },
+    h('h2', { class: 'set-title' }, 'Снимка на първия екран'),
+    h('p', { class: 'muted small' }, 'Първата снимка на хотела от нашия сайт, с името и курорта му под нея. Изберете кадър, в който се вижда плажът, архитектурата или гледката. Празно – автоматично.'),
+    r.cover.thumb ? h('p', null, h('img', { src: r.cover.thumb, alt: '', class: 'cover-thumb' }), h('small', { class: 'muted' }, `${r.cover.name} · ${AREA_NAMES[r.cover.area] || r.cover.area}`)) : null,
+    h('form', { class: 'promo-form', onsubmit: (e) => { e.preventDefault(); act('api/cover', { hotelId: cIn2.value }, 'Записано'); } }, cIn2, h('button', { class: 'primary', type: 'submit' }, 'Запиши')));
+
   const areaImgs = h('section', { class: 'markup-box' },
     h('h2', { class: 'set-title' }, 'Снимки на курортите'),
     h('p', { class: 'muted small' }, `По подразбиране е снимката на най-добрия хотел в курорта. Тук може да се сложи друга – от нашия сайт (${r.siteUrl}). Празен адрес връща подразбиращата се.`),
@@ -1044,7 +1052,7 @@ function drawHome(box, r) {
       h('button', { class: 'small-btn', onclick: () => act('api/area-image', { area: a, url: '' }, 'Махната') }, 'Махни')))) : null);
 
   const hotBox = h('section', { class: 'markup-box' });
-  fill(box, banner, promos, hotBox, contacts, offices, areaImgs);
+  fill(box, banner, coverBox, promos, hotBox, contacts, offices, areaImgs);
   drawHot(hotBox);
 }
 

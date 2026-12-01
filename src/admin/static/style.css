@@ -301,3 +301,4 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .pop-n { display: none; }
   .pop-btns { grid-column: 1 / -1; text-align: right; }
 }
+.cover-thumb { width: 160px; border-radius: 6px; display: block; margin-bottom: 4px; }
