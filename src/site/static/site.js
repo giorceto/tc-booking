@@ -567,7 +567,9 @@ async function search(params) {
   if (S.ctrl) S.ctrl.abort();
   setBusy(true);
   const ctrl = (S.ctrl = new AbortController());
-  const fromHome = !S.params; // от началната страница – нов запис в историята („Назад“ връща там)
+  // от началната страница – нов запис в историята („Назад“ връща там); отворен направо линк с търсене (?…&date=) – не,
+  // иначе първото „Назад“ остава на същия адрес
+  const fromHome = !S.params && !new URLSearchParams(location.search).has('date');
   Object.assign(S, { params, done: false, incomplete: false, error: '', shown: 20, f: newFilters(), sort: 'price', amenMore: false });
   closeSide();
   $('home').hidden = true;
@@ -1991,10 +1993,27 @@ function renderFooter() {
 }
 
 
+// Началната страница: снимката стига до първия раздел под търсачката (обикновено „Горещи цени“).
+// Мери се при всяка промяна на размера (ширина, промокод, грешка, заредени раздели); снимката е извън потока – нищо не се мести.
+function fitCover() {
+  const first = $('first');
+  const band = $('home') && !$('home').hidden ? $('home').firstElementChild : null;
+  if (!first) return;
+  const on = document.body.classList.contains('is-home') && band && first.offsetHeight;
+  const ext = on ? Math.max(0, Math.round(band.getBoundingClientRect().top - first.getBoundingClientRect().bottom)) : 0;
+  first.style.setProperty('--cover-ext', `${ext}px`);
+  first.classList.toggle('ext', ext > 0);
+}
+
 // ---------- старт ----------
 (async () => {
   setMode();
   initForm();
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(fitCover);
+    for (const el of [document.querySelector('main'), $('home')]) if (el) ro.observe(el);
+  }
+  window.addEventListener('resize', fitCover);
   try {
     const r = await fetch('api/areas');
     S.areas = r.ok ? (await r.json()).areas : [];
