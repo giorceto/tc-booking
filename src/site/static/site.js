@@ -1306,7 +1306,8 @@ function renderHotelPage() {
     h('section', { id: 'h-about', class: 'h-section' },
       h('h2', null, 'За хотела'),
       sections.length ? h('dl', { class: 'about' }, sections.map((s2) => [h('dt', null, s2.title), h('dd', null, s2.text)])) : h('p', { class: 'muted' }, info === undefined ? 'Зареждане…' : 'Още няма описание.'),
-      info && info.source ? h('p', { class: 'muted small src-note' }, 'По информация от ', h('a', { href: info.source, target: '_blank', rel: 'noopener' }, 'официалния сайт на хотела'), '. Услугите и часовете може да се променят – уточняваме ги при потвърждението.') : null,
+      info && info.source ? h('p', { class: 'muted small src-note' }, 'По информация от ', h('a', { href: info.source, target: '_blank', rel: 'noopener' }, 'официалния сайт на хотела'), '. Услугите и часовете може да се променят – уточняваме ги при потвърждението.')
+        : info && info.basis === 'concept' ? h('p', { class: 'muted small src-note' }, `По информация от хотела${info.year ? ` (концепция за ${info.year} г.)` : ''}. Услугите и часовете може да се променят – уточняваме ги при потвърждението.`) : null,
       siteUrl ? h('p', null, h('a', { href: siteUrl, target: '_blank', rel: 'noopener' }, 'Виж хотела на сайта на Tours Club ↗')) : null),
     h('section', { id: 'h-location', class: 'h-section' },
       h('h2', null, 'Местоположение'),

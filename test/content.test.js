@@ -200,3 +200,21 @@ test('удобства от описанието: ключови думи, от�
   assert.ok(keys('Плаж: Собствен, пясъчно-чакълест плаж.').includes('beach'));
   assert.deepStrictEqual(amenities([]), []);
 });
+
+test('наше описание по концепцията на хотела: показва се, без връзка към източника', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'own-'));
+  const own = path.join(dir, 'descriptions.json');
+  fs.writeFileSync(own, JSON.stringify({
+    H1: { basis: 'concept', year: 2026, checkedAt: '2026-12-01', sections: [{ title: 'Разположение', text: 'На първа линия в Алания.' }] },
+    H2: { source: 'https://hotel.example/', checkedAt: '2026-12-01', sections: [{ title: 'Плаж', text: 'Пясъчен плаж.' }] },
+  }));
+  const store = new ContentStore(path.join(dir, 'content.json'), own);
+  const a = store.full('H1');
+  assert.strictEqual(a.sections[0].text, 'На първа линия в Алания.');
+  assert.strictEqual(a.basis, 'concept');
+  assert.strictEqual(a.year, 2026);
+  assert.strictEqual(a.source, undefined, 'без връзка – концепциите идват от туроператор');
+  const b = store.full('H2');
+  assert.strictEqual(b.source, 'https://hotel.example/');
+  assert.strictEqual(b.basis, undefined);
+});

@@ -4,8 +4,9 @@
 //   other: { <siteId>: 'държава' }  – хотели извън Турция (не се теглят пак всеки път)
 //   links: { <siteId>: { hotelId, state: 'auto'|'check'|'ok', score } }  – 'ok' е потвърдено от човек
 //   blocked: ["<siteId>|H123", …]  – разкачени от човек, не се връзват пак автоматично
-// data/seed/descriptions.json – нашите описания за хотели без описание на сайта (от официалния сайт на хотела):
-//   { H123: { sections: [{ title, text }], source: 'https://…', checkedAt: 'ГГГГ-ММ-ДД' } }
+// data/seed/descriptions.json – нашите описания за хотели без описание на сайта:
+//   от официалния сайт на хотела: { H123: { sections: [{ title, text }], source: 'https://…', checkedAt: 'ГГГГ-ММ-ДД' } }
+//   от концепцията / fact sheet-а на хотела: { H123: { sections, basis: 'concept', year: 2026, checkedAt } } – без връзка
 const fs = require('fs');
 const path = require('path');
 const { fingerprint, nameScore, normArea, cleanName } = require('../catalog/normalize');
@@ -166,8 +167,10 @@ class ContentStore {
     this.maybeReload();
     const s = this.byHotel.get(hotelId);
     const own = (!s || !(s.sections || []).length) && this.ownSections(hotelId);
-    if (!s) return own ? { photos: [], sections: own.sections, amenities: amenities(own.sections, ''), source: own.source } : null;
-    if (own) return { photos: s.photos, sections: own.sections, amenities: amenities(own.sections, s.name), rating: s.rating, reviews: s.reviews, siteUrl: s.url, lat: s.lat, lon: s.lon, source: own.source };
+    // basis: 'concept' – по концепцията / fact sheet-а на хотела (без връзка към източника – идва от туроператор); year – сезонът ѝ
+    const from = own ? { source: own.source, basis: own.basis === 'concept' ? 'concept' : undefined, year: own.basis === 'concept' ? own.year : undefined } : null;
+    if (!s) return own ? { photos: [], sections: own.sections, amenities: amenities(own.sections, ''), ...from } : null;
+    if (own) return { photos: s.photos, sections: own.sections, amenities: amenities(own.sections, s.name), rating: s.rating, reviews: s.reviews, siteUrl: s.url, lat: s.lat, lon: s.lon, ...from };
     return { photos: s.photos, sections: s.sections, amenities: amenitiesOf(s), rating: s.rating, reviews: s.reviews, siteUrl: s.url, lat: s.lat, lon: s.lon };
   }
 
