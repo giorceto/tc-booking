@@ -61,6 +61,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .topnav-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; display: grid; min-width: 190px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
 .topnav-menu a { border-radius: 10px; }
 @media (max-width: 1100px) { .topbar > .tag { display: none; } }
+
+/* Горната лента върху голямата снимка: прозрачна, с бели букви и бяло лого.
+   На страницата на хотел и на „Контакти“, „Общи условия“… снимка няма – там лентата си остава бяла. */
+body:not(.view-hotel):not([data-page="info"]) .top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; background: transparent; }
+body:not(.view-hotel):not([data-page="info"]) .logo img { filter: brightness(0) invert(1) drop-shadow(0 1px 3px rgba(0, 0, 0, .35)); }
+body:not(.view-hotel):not([data-page="info"]) .brand { color: #fff; }
+body:not(.view-hotel):not([data-page="info"]) .topbar > .tag { color: rgba(255, 255, 255, .9); text-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
+body:not(.view-hotel):not([data-page="info"]) .topbar > .tag::before { background: rgba(255, 255, 255, .45); }
+body:not(.view-hotel):not([data-page="info"]) .topnav > a, body:not(.view-hotel):not([data-page="info"]) .topnav summary { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
+body:not(.view-hotel):not([data-page="info"]) .topnav > a:hover, body:not(.view-hotel):not([data-page="info"]) .topnav summary:hover { background: rgba(255, 255, 255, .16); }
+body:not(.view-hotel):not([data-page="info"]) .topnav > a[aria-current], body:not(.view-hotel):not([data-page="info"]) .topnav > a[data-cur], body:not(.view-hotel):not([data-page="info"]) .topnav summary[data-cur] { color: #fff; background: rgba(255, 255, 255, .24); }
 @media (max-width: 900px) {
   .topbar { flex-wrap: wrap; height: auto; min-height: 64px; padding-top: 10px; padding-bottom: 4px; row-gap: 4px; }
   .topnav { order: 3; flex: 0 0 calc(100% + 32px); margin: 0 -16px; padding: 0 12px 6px; overflow-x: auto; scrollbar-width: none; }
@@ -68,14 +79,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .topnav a.m { display: inline-block; }
   .topnav-more { display: none; }
   .topnav a { background: var(--soft); font-size: 14px; padding: 6px 12px; }
+  body:not(.view-hotel):not([data-page="info"]) .topnav > a { background: rgba(255, 255, 255, .16); backdrop-filter: blur(4px); }
 }
 
 /* голямата снимка */
-.hero { position: relative; margin: 0 16px; height: 420px; border-radius: 32px; overflow: hidden; background: linear-gradient(160deg, #0b5fa5, #2bb5c9 55%, #f3d9a4); }
+.hero { position: relative; margin: 0; height: 540px; overflow: hidden; background: linear-gradient(160deg, #0b5fa5, #2bb5c9 55%, #f3d9a4); }
+/* горният край – затъмнен, за да се четат белите букви на лентата при всяка снимка */
+.hero::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(to bottom, rgba(6, 14, 30, .72) 0, rgba(6, 14, 30, .42) 90px, rgba(6, 14, 30, .12) 170px, rgba(6, 14, 30, 0) 240px); }
 .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; }
 .hero-img.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .hero-img { transition: none; } }
-.hero-cap { position: absolute; left: 24px; top: 20px; z-index: 1; background: rgba(0, 0, 0, .45); color: #fff; border: 0; border-radius: 999px; padding: 6px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; backdrop-filter: blur(4px); }
+.hero-cap { position: absolute; left: max(16px, calc((100% - 1180px) / 2 + 16px)); top: 86px; z-index: 2; background: rgba(0, 0, 0, .45); color: #fff; border: 0; border-radius: 999px; padding: 6px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; backdrop-filter: blur(4px); }
 .hero-cap span { font-weight: 400; opacity: .85; }
 
 /* картата с търсенето – върху снимката */
@@ -573,7 +587,9 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
 .b-done .ref { font-size: 20px; }
 
 @media (max-width: 900px) {
-  .hero { height: 300px; border-radius: 24px; }
+  .hero { height: 400px; }
+  .hero::after { background: linear-gradient(to bottom, rgba(6, 14, 30, .75) 0, rgba(6, 14, 30, .5) 110px, rgba(6, 14, 30, .15) 190px, rgba(6, 14, 30, 0) 260px); }
+  .hero-cap { top: 124px; }
   .search-card { margin-top: -110px; padding: 18px; border-radius: 24px; }
   .pill { flex-direction: column; align-items: stretch; border-radius: 20px; padding: 6px; }
   .pill { position: relative; }
@@ -608,7 +624,7 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
 }
 @media (max-width: 700px) {
   .months { grid-template-columns: 1fr; }
-  .hero { height: 230px; margin: 0 10px; }
+  .hero { height: 350px; }
   .search-card { margin-top: -80px; }
   .tag { display: none; }
   .hotel.with-photo { grid-template-columns: 1fr; gap: 12px; }
@@ -627,7 +643,7 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
   .hrow { grid-auto-columns: 78%; }
   .promo-grid { grid-template-columns: 1fr; }
   .area-card.big { grid-column: span 2; }
-  .hero-cap { left: 12px; top: 12px; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hero-cap { left: 12px; top: 118px; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .h-mini { grid-template-columns: 1fr; }
   .h-mini-map { width: 100%; height: 140px; }
   .md-card { grid-template-columns: 1fr auto; }
