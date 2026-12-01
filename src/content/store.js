@@ -7,6 +7,8 @@
 // data/seed/descriptions.json – нашите описания за хотели без описание на сайта:
 //   от официалния сайт на хотела: { H123: { sections: [{ title, text }], source: 'https://…', checkedAt: 'ГГГГ-ММ-ДД' } }
 //   от концепцията / fact sheet-а на хотела: { H123: { sections, basis: 'concept', year: 2026, checkedAt } } – без връзка
+// data/hotel-photos.json – снимки от папките на хотелите (src/content/hotelphotos.js, npm run import-photos):
+//   ползват се, когато на сайта хотелът има по-малко от MIN_SITE_PHOTOS снимки
 const fs = require('fs');
 const path = require('path');
 const { fingerprint, nameScore, normArea, cleanName } = require('../catalog/normalize');
@@ -37,6 +39,8 @@ function fullSimilarity(a, b) {
   return A.size + B.size ? (2 * n) / (A.size + B.size) : 0;
 }
 
+const MIN_SITE_PHOTOS = 3;
+
 const AUTO = 0.92;
 const CHECK = 0.74;
 
@@ -62,17 +66,49 @@ function siteArea(locality) {
 }
 
 class ContentStore {
-  constructor(file, ownFile = path.join(__dirname, '..', '..', 'data', 'seed', 'descriptions.json')) {
+  constructor(file, ownFile = path.join(__dirname, '..', '..', 'data', 'seed', 'descriptions.json'), photosFile = file ? path.join(path.dirname(file), 'hotel-photos.json') : null) {
     this.file = file;
     this.mtime = 0;
     this.checkedAt = 0;
     this.own = {};
+    this.ownAmenities = new Map();
     try {
       if (ownFile && fs.existsSync(ownFile)) this.own = JSON.parse(fs.readFileSync(ownFile, 'utf8'));
     } catch {
       this.own = {};
     }
+    this.photosFile = photosFile;
+    this.photosMtime = 0;
+    this.extra = {};
+    this.loadPhotos();
     this.load();
+  }
+
+  loadPhotos() {
+    try {
+      if (this.photosFile && fs.existsSync(this.photosFile)) {
+        this.extra = JSON.parse(fs.readFileSync(this.photosFile, 'utf8')).hotels || {};
+        this.photosMtime = fs.statSync(this.photosFile).mtimeMs;
+      }
+    } catch {
+      /* полузаписан файл – пак след минута */
+    }
+  }
+
+  // снимките на хотела: от сайта, а ако там са по-малко от MIN_SITE_PHOTOS – първо нашите от папката на хотела
+  photosOf(hotelId, s) {
+    const site = s ? s.photos : [];
+    if (site.length >= MIN_SITE_PHOTOS) return site;
+    const r = this.extra[hotelId];
+    const own = r && Array.isArray(r.photos) ? r.photos.map((p) => ({ big: p.big, thumb: p.thumb })) : [];
+    return own.length ? [...own, ...site] : site;
+  }
+
+  amenitiesOwn(hotelId) {
+    const o = this.ownSections(hotelId);
+    if (!o) return [];
+    if (!this.ownAmenities.has(hotelId)) this.ownAmenities.set(hotelId, amenities(o.sections, ''));
+    return this.ownAmenities.get(hotelId);
   }
 
   // наше описание – само ако на сайта няма описание за хотела
@@ -100,6 +136,11 @@ class ContentStore {
     } catch {
       /* още няма файл */
     }
+    try {
+      if (this.photosFile && fs.statSync(this.photosFile).mtimeMs !== this.photosMtime) this.loadPhotos();
+    } catch {
+      /* още няма снимки от папките */
+    }
   }
 
   save() {
@@ -124,34 +165,41 @@ class ContentStore {
   card(hotelId) {
     this.maybeReload();
     const s = this.byHotel.get(hotelId);
-    if (!s) return null;
-    const am = amenitiesOf(s);
+    const photos = this.photosOf(hotelId, s);
+    // без страница на сайта – само ако имаме наши снимки или описание
+    if (!s && !photos.length && !this.ownSections(hotelId)) return null;
+    const am = s && (s.sections || []).length ? amenitiesOf(s) : this.amenitiesOwn(hotelId);
     const top = CARD_AMENITIES.map((k) => am.find((a) => a.key === k)).filter(Boolean).slice(0, 4);
     // amenityKeys – всички удобства (за филтъра вляво), amenities – до 4 за картата
-    return { image: s.photos[0] ? s.photos[0].thumb : null, photos: s.photos.length, rating: s.rating, reviews: s.reviews, siteUrl: s.url, amenities: top, amenityKeys: am.map((a) => a.key) };
+    return { image: photos[0] ? photos[0].thumb : null, photos: photos.length, rating: s ? s.rating : null, reviews: s ? s.reviews : 0, siteUrl: s ? s.url : null, amenities: top, amenityKeys: am.map((a) => a.key) };
   }
 
   // Хотелите от каталога със страница на сайта (за началната страница)
   hotelIds() {
     this.maybeReload();
-    return [...this.byHotel.keys()];
+    const ids = new Set(this.byHotel.keys());
+    for (const [id, r] of Object.entries(this.extra)) if (r && r.photos && r.photos.length) ids.add(id);
+    return [...ids];
   }
 
   // Накратко за началната страница: първата снимка, брой снимки, оценка, удобства, текст на описанието
   summary(hotelId) {
     this.maybeReload();
     const s = this.byHotel.get(hotelId);
-    if (!s) return null;
-    const p = s.photos[0];
+    const photos = this.photosOf(hotelId, s);
+    const own = (!s || !(s.sections || []).length) && this.ownSections(hotelId);
+    if (!s && !photos.length && !own) return null;
+    const p = photos[0];
+    const sections = own ? own.sections : s.sections || [];
     return {
       big: p ? p.big : null,
       thumb: p ? p.thumb : null,
-      photos: s.photos.length,
-      rating: s.rating,
-      reviews: s.reviews,
-      amenityKeys: amenitiesOf(s).map((a) => a.key),
-      text: (s.sections || []).map((x) => `${x.title}\n${x.text}`).join('\n'),
-      fetchedAt: s.fetchedAt || null,
+      photos: photos.length,
+      rating: s ? s.rating : null,
+      reviews: s ? s.reviews : 0,
+      amenityKeys: (own ? this.amenitiesOwn(hotelId) : amenitiesOf(s)).map((a) => a.key),
+      text: sections.map((x) => `${x.title}\n${x.text}`).join('\n'),
+      fetchedAt: s ? s.fetchedAt || null : null,
     };
   }
 
@@ -169,9 +217,10 @@ class ContentStore {
     const own = (!s || !(s.sections || []).length) && this.ownSections(hotelId);
     // basis: 'concept' – по концепцията / fact sheet-а на хотела (без връзка към източника – идва от туроператор); year – сезонът ѝ
     const from = own ? { source: own.source, basis: own.basis === 'concept' ? 'concept' : undefined, year: own.basis === 'concept' ? own.year : undefined } : null;
-    if (!s) return own ? { photos: [], sections: own.sections, amenities: amenities(own.sections, ''), ...from } : null;
-    if (own) return { photos: s.photos, sections: own.sections, amenities: amenities(own.sections, s.name), rating: s.rating, reviews: s.reviews, siteUrl: s.url, lat: s.lat, lon: s.lon, ...from };
-    return { photos: s.photos, sections: s.sections, amenities: amenitiesOf(s), rating: s.rating, reviews: s.reviews, siteUrl: s.url, lat: s.lat, lon: s.lon };
+    const photos = this.photosOf(hotelId, s);
+    if (!s) return own ? { photos, sections: own.sections, amenities: this.amenitiesOwn(hotelId), ...from } : photos.length ? { photos, sections: [], amenities: [] } : null;
+    if (own) return { photos, sections: own.sections, amenities: amenities(own.sections, s.name), rating: s.rating, reviews: s.reviews, siteUrl: s.url, lat: s.lat, lon: s.lon, ...from };
+    return { photos, sections: s.sections, amenities: amenitiesOf(s), rating: s.rating, reviews: s.reviews, siteUrl: s.url, lat: s.lat, lon: s.lon };
   }
 
   // ---------- внос ----------

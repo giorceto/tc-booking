@@ -28,6 +28,7 @@ node /root/tc-booking/src/auth.js add <име>
 4. Пуска тестовете. Ако не минат, спира, преди да е пипнал услугата и Caddy.
 5. Прави услугата `/etc/systemd/system/tc-booking.service` (`Restart=always`, `TZ=Europe/Sofia`) и я пуска.
    Пуска и нощния внос на снимки от сайта (`tc-booking-import.timer`, около 04:20). При първото инсталиране пуска внос веднага във фона (виж [site-content.md](site-content.md)).
+   Пуска и нощното теглене на снимки на хотелите от Google Drive (`tc-booking-photos.timer`, около 05:40) – само ако в `.env` има `PHOTOS_DRIVE_ROOTS`. Ако няма ImageMagick, го инсталира (`apt-get install -y imagemagick`).
 6. **Добавя** в Caddyfile, в блока на `busrent.eu`, следното:
    ```
    redir /book /book/ 308
