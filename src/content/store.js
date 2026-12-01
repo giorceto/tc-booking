@@ -4,6 +4,8 @@
 //   other: { <siteId>: 'държава' }  – хотели извън Турция (не се теглят пак всеки път)
 //   links: { <siteId>: { hotelId, state: 'auto'|'check'|'ok', score } }  – 'ok' е потвърдено от човек
 //   blocked: ["<siteId>|H123", …]  – разкачени от човек, не се връзват пак автоматично
+// data/seed/descriptions.json – нашите описания за хотели без описание на сайта (от официалния сайт на хотела):
+//   { H123: { sections: [{ title, text }], source: 'https://…', checkedAt: 'ГГГГ-ММ-ДД' } }
 const fs = require('fs');
 const path = require('path');
 const { fingerprint, nameScore, normArea, cleanName } = require('../catalog/normalize');
@@ -59,11 +61,23 @@ function siteArea(locality) {
 }
 
 class ContentStore {
-  constructor(file) {
+  constructor(file, ownFile = path.join(__dirname, '..', '..', 'data', 'seed', 'descriptions.json')) {
     this.file = file;
     this.mtime = 0;
     this.checkedAt = 0;
+    this.own = {};
+    try {
+      if (ownFile && fs.existsSync(ownFile)) this.own = JSON.parse(fs.readFileSync(ownFile, 'utf8'));
+    } catch {
+      this.own = {};
+    }
     this.load();
+  }
+
+  // наше описание – само ако на сайта няма описание за хотела
+  ownSections(hotelId) {
+    const o = this.own[hotelId];
+    return o && Array.isArray(o.sections) && o.sections.length ? o : null;
   }
 
   load() {
@@ -151,7 +165,9 @@ class ContentStore {
   full(hotelId) {
     this.maybeReload();
     const s = this.byHotel.get(hotelId);
-    if (!s) return null;
+    const own = (!s || !(s.sections || []).length) && this.ownSections(hotelId);
+    if (!s) return own ? { photos: [], sections: own.sections, amenities: amenities(own.sections, ''), source: own.source } : null;
+    if (own) return { photos: s.photos, sections: own.sections, amenities: amenities(own.sections, s.name), rating: s.rating, reviews: s.reviews, siteUrl: s.url, lat: s.lat, lon: s.lon, source: own.source };
     return { photos: s.photos, sections: s.sections, amenities: amenitiesOf(s), rating: s.rating, reviews: s.reviews, siteUrl: s.url, lat: s.lat, lon: s.lon };
   }
 
