@@ -42,7 +42,7 @@ function setup({ publicUrl = '', seoIndex = false } = {}) {
   fs.writeFileSync(path.join(dir, 'catalog.json'), JSON.stringify({ hotels, blocked: [], nextId: 10 }));
   fs.writeFileSync(path.join(dir, 'content.json'), JSON.stringify({ site, links, other: {}, blocked: [] }));
   const catalog = new Catalog(path.join(dir, 'catalog.json'));
-  const content = new ContentStore(path.join(dir, 'content.json'));
+  const content = new ContentStore(path.join(dir, 'content.json'), null);
   const offer = (code) => ({ hotelCode: code, room: 'STANDARD ROOM', roomType: 'STANDARD ROOM', roomCode: 'STD', roomTypeCode: 'STD', board: 'AI', boardName: 'ALL INCLUSIVE', total: 1000, currency: 'EUR', status: 'OK' });
   const engine = new SearchEngine({ catalog, suppliers: { AAA: { type: 'sejour', search: async ({ hotel }) => ({ offers: [offer(hotel)] }) } }, dataDir: dir });
   const settings = new Settings(path.join(dir, 'settings.json'));

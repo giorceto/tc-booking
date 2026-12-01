@@ -74,7 +74,7 @@ test('админ: преглед, потвърждаване, отделяне �
   const dir = tmp();
   const catalog = new Catalog(pegasos(dir));
   catalog.markChains();
-  const content = new ContentStore(path.join(dir, 'content.json'));
+  const content = new ContentStore(path.join(dir, 'content.json'), null);
   const site = (siteId, name) => ({ siteId, name, stars: 5, country: 'Турция', locality: 'Алания', url: `https://x/h/${siteId}`, photos: [{ big: 'b', thumb: `t${siteId}` }], sections: [], rating: null, reviews: 0 });
   content.put(site('10', 'AQI PEGASOS ROYAL'));
   content.put(site('11', 'AQI PEGASOS RESORT'));
@@ -324,7 +324,7 @@ test('възможни дубликати: „VON RESORT“ = „VONRESORT“; �
   // снимките от сайта са вързани с H1
   const cf = path.join(dir, 'content.json');
   fs.writeFileSync(cf, JSON.stringify({ site: { 7: { siteId: '7', name: 'VONRESORT GOLDEN COAST', locality: 'Сиде', url: 'https://x/h/7', photos: [{ big: 'https://x/b.jpg', thumb: 'https://x/t.jpg' }], sections: [] } }, links: { 7: { hotelId: 'H1', state: 'auto', score: 1 } }, other: {}, blocked: [] }));
-  const content = new ContentStore(cf);
+  const content = new ContentStore(cf, null);
   const settings = new Settings(path.join(dir, 'settings.json'));
   settings.addPopular('H2', 'ana');
   settings.addPopular('H1', 'ana');
