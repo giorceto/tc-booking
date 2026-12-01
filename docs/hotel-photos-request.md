@@ -1,5 +1,7 @@
 # Писмо до хотелите – снимки в оригинално качество
 
+(Разрешение за снимките имаме по принцип – хотелите ни ги изпращат; тук молим само за оригиналния размер.)
+
 **Тема:** Снимки в оригинално качество за сайта на Tours Club
 
 Здравейте,
@@ -13,8 +15,6 @@
 - реални снимки (не 3D визуализации).
 
 Можете да ги изпратите като връзка за изтегляне (WeTransfer, Google Drive, Dropbox) или да ни дадете достъп до медийната си папка.
-
-Моля, потвърдете също, че можем да ги използваме на сайта и в рекламите си за вашия хотел.
 
 Благодарим ви!
 
@@ -36,8 +36,6 @@ Could you please send us 3–5 original photos:
 - real photos (no 3D renderings).
 
 A download link (WeTransfer, Google Drive, Dropbox) or access to your media library is fine.
-
-Please also confirm that we may use them on our website and in our advertising for your hotel.
 
 Thank you!
 
