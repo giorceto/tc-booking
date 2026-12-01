@@ -1709,6 +1709,9 @@ function goArea(area) {
 }
 
 const sectionHead = (title, sub) => h('div', { class: 'sec-head' }, h('h2', null, title), sub ? h('p', null, sub) : null);
+const scoreWord = (r) => (r >= 4.5 ? 'Отлично' : r >= 4 ? 'Много добро' : r >= 3.5 ? 'Добро' : '');
+const scoreEl = (r, n) => (r ? h('span', { class: 'score', 'aria-label': `Оценка ${r.toFixed(1).replace('.', ',')} от 5${n ? `, ${plural(n, 'отзив', 'отзива')}` : ''}` },
+  h('b', { 'aria-hidden': 'true' }, r.toFixed(1).replace('.', ',')), h('span', { 'aria-hidden': 'true' }, h('strong', null, scoreWord(r)), n ? ` · ${plural(n, 'отзив', 'отзива')}` : '')) : null);
 const starStr = (n) => (n ? h('span', { class: 'stars', 'aria-label': `${n} звезди` }, '★'.repeat(n)) : null);
 
 function promoCard(p) {
@@ -1801,18 +1804,18 @@ function offerCard(x, checked) {
     h('span', { class: 'offer-img' }, x.image ? h('img', { src: x.image, alt: '', loading: 'lazy', decoding: 'async' }) : null),
     h('div', { class: 'offer-body' },
       h('h3', { class: 'offer-name' }, h('a', { href: `${x.url}?date=${x.date}&nights=${x.nights}&adults=${x.adults}`, onclick: spa(() => goDeal(x)) }, name, h('span', { class: 'vh' }, ` – провери цената за ${stayText(x.date, end)}`))),
-      h('div', { class: 'offer-where' }, areaName(x.area), x.stars ? [' · ', starStr(x.stars)] : null,
-        x.rating ? ` · ${x.rating.toFixed(1).replace('.', ',')} от ${plural(x.reviews, 'отзив', 'отзива')}` : null),
+      h('div', { class: 'offer-where' }, areaName(x.area), x.stars ? [' · ', starStr(x.stars)] : null),
+      scoreEl(x.rating, x.reviews),
       h('div', { class: 'offer-stay' }, stayText(x.date, end), ` · ${nb(plural(x.nights, 'нощувка', 'нощувки'))} · ${nb(pax(x.adults, 0))}`),
       h('div', { class: 'offer-room' }, [x.boardLabel, x.room].filter(Boolean).join(' · ')),
       x.eb || x.available === false ? h('div', { class: 'offer-flags' },
         x.eb ? h('span', { class: 'eb' }, `Отстъпка за ранно записване −${x.eb}% – вече е в цената`) : null,
         x.available === false ? h('span', { class: 'rq' }, 'Стаята е по запитване – потвърждаваме я допълнително') : null) : null,
-      h('div', { class: 'offer-price' },
-        h('span', { class: 'sum' }, money(x.price, x.currency)),
-        h('span', { class: 'unit' }, 'общо за престоя, 1 стая'),
-        h('span', { class: 'checked' }, `последна проверка ${checked}`)),
-      h('div', { class: 'offer-act', 'aria-hidden': 'true' }, h('span', { class: 'btn-line' }, 'Провери цената'))));
+      h('div', { class: 'offer-foot' },
+        h('div', { class: 'offer-price' },
+          h('span', { class: 'line' }, h('span', { class: 'sum' }, money(x.price, x.currency)), h('span', { class: 'unit' }, 'общо за престоя, 1 стая')),
+          h('span', { class: 'checked' }, `цена, проверена на ${checked}`)),
+        h('div', { class: 'offer-act', 'aria-hidden': 'true' }, h('span', { class: 'btn-line' }, 'Провери цената')))));
 }
 
 function hotelTile(x) {
@@ -1823,7 +1826,8 @@ function hotelTile(x) {
       h('span', { class: 'tile-body' },
         h('strong', { class: 'tile-name' }, niceName(x.name)),
         h('span', { class: 'tile-meta' }, areaName(x.area), x.stars ? [' · ', starStr(x.stars)] : null),
-        x.tags && x.tags.length ? h('span', { class: 'tile-tags' }, x.tags.map((k) => TAG_LABEL[k] || k).join(' · ')) : null)));
+        x.tags && x.tags.length ? h('span', { class: 'tile-tags' }, x.tags.map((k) => TAG_LABEL[k] || k).join(' · ')) : null,
+        scoreEl(x.rating, x.reviews))));
 }
 
 // Хоризонтален ред с картички и стрелки (на телефона – с пръст)
@@ -1850,18 +1854,15 @@ function renderHome() {
   const bands = [];
   if (d && d.hot && d.hot.items.length) bands.push(hotBand(d.hot));
   if (d && d.promos.length) bands.push(sec('h-promos', 'Промоции', 'Подбрани от нашия екип. Отстъпката от кода се показва след проверка при търсенето.', h('div', { class: 'promo-grid' }, d.promos.map(promoCard))));
-  // курорти: една снимка и подреден списък – истинските имена и адреси
+  // курорти: карти със снимка и броя хотели – истинските имена и адреси
   const areas = d && d.areas.length ? d.areas : S.areas.slice(0, 12).map((a) => ({ ...a, image: null }));
   if (areas.length) {
-    const lead = areas.find((a) => a.image);
-    bands.push(sec('h-areas', 'Курорти', 'Изберете курорт – ще видите всички хотели в него със свободни стаи и цени за вашите дати.',
-      h('div', { class: 'resorts' },
-        lead ? h('figure', { class: 'resorts-fig' }, h('img', { src: lead.image, alt: '', loading: 'lazy', decoding: 'async' }),
-          h('figcaption', null, lead.imageHotel ? `${niceName(lead.imageHotel)}, ${areaName(lead.area)}` : areaName(lead.area))) : null,
-        h('div', null,
-          h('ol', { class: 'resorts-list' }, areas.map((a) => h('li', null,
-            h('a', { href: a.url || `kurort/${a.area.toLowerCase()}/`, onclick: spa(() => goArea(a.area)) }, h('strong', null, areaName(a.area)), h('span', null, plural(a.hotels, 'хотел', 'хотела')))))),
-          S.areas.length > areas.length ? h('p', { class: 'resorts-more' }, `Още ${plural(S.areas.length - areas.length, 'курорт', 'курорта')} – в менюто „Още курорти“ горе или в търсачката.`) : null))));
+    bands.push(sec('h-areas', 'Курорти в Турция', 'Изберете курорт – ще видите всички хотели в него със свободни стаи и цени за вашите дати.',
+      h('ul', { class: 'resorts-grid' }, areas.map((a) => h('li', null,
+        h('a', { class: 'resort-card', href: a.url || `kurort/${a.area.toLowerCase()}/`, onclick: spa(() => goArea(a.area)) },
+          h('span', { class: 'ri' }, a.image ? h('img', { src: a.image, alt: '', loading: 'lazy', decoding: 'async' }) : null),
+          h('span', null, h('strong', null, areaName(a.area)), h('small', null, plural(a.hotels, 'хотел', 'хотела'))))))),
+      S.areas.length > areas.length ? h('p', { class: 'resorts-more' }, `Още ${plural(S.areas.length - areas.length, 'курорт', 'курорта')} – в менюто „Още курорти“ горе или в търсачката.`) : null));
   }
   if (d && d.popular && d.popular.length) bands.push(sec('h-popular', 'Популярни хотели', 'Подбрани от нашия екип.', scroller(d.popular.map(hotelTile))));
   for (const c of (d && d.collections) || []) bands.push(sec(`h-col-${c.key}`, c.title, c.sub, scroller(c.hotels.map(hotelTile))));

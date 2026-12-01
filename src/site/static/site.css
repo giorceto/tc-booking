@@ -26,22 +26,25 @@
 }
 
 :root {
-  --paper: #faf7f2;          /* топло бяло – фонът */
+  --paper: #ffffff;          /* фонът */
   --surface: #ffffff;        /* формата и прозорчетата */
-  --ink: #1d1b18;            /* почти черно – текстът */
-  --ink-2: #5b554d;          /* вторичен текст */
-  --ink-3: #8b8479;
-  --line: #e2dbcf;
-  --line-2: #cbc1b1;         /* границата на формата */
-  --soft: #f2ede5;
-  --accent: #0b5a7e;         /* егейско синьо – само за действия и фокус */
-  --accent-hover: #084865;
-  --accent-soft: #e3eef3;
+  --ink: #1a1d21;            /* почти черно – текстът */
+  --ink-2: #555c66;          /* вторичен текст */
+  --ink-3: #8a919b;
+  --line: #e1e4e8;
+  --line-2: #c4cad2;         /* рамките на полетата */
+  --soft: #f3f5f7;
+  --band: #f5f7fa;           /* фонът на секциите през една */
+  --accent: #0a5fc2;         /* синьо – само за действия, връзки и фокус */
+  --accent-hover: #084c9c;
+  --accent-soft: #e8f1fc;
+  --score: #0b3d6e;          /* оценката на гостите */
   --ok: #2c6a3a; --ok-soft: #e6f1e4;
   --warn: #7a5400; --warn-soft: #fbf0d4;
   --danger: #a3261d; --danger-soft: #fbe9e6;
   --r: 8px;                  /* умерено заобляне */
   --r-lg: 12px;
+  --shadow-card: 0 2px 8px rgba(26, 29, 33, .08), 0 0 1px rgba(26, 29, 33, .12); /* формата над снимката */
   --shadow-pop: 0 14px 34px rgba(29, 27, 24, .16), 0 2px 6px rgba(29, 27, 24, .08);
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --font: 'Source Sans 3', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
@@ -76,16 +79,16 @@ a { color: var(--accent); }
   .go:active, button.primary:active, .btn-line:active { transform: none; }
 }
 
-/* ---------- горна лента: логото, курортите, „Още курорти“ ---------- */
-.top { background: var(--paper); }
-.topbar { display: flex; align-items: center; gap: 24px; min-height: 84px; }
+/* ---------- горна лента: логото (червено, на бял фон), курортите, „Още курорти“ ---------- */
+.top { background: var(--surface); border-bottom: 1px solid var(--line); position: relative; z-index: 20; }
+.topbar { display: flex; align-items: center; gap: 24px; min-height: 72px; }
 .logo { display: block; flex: none; }
-.logo img { display: block; height: 44px; width: auto; }
+.logo img { display: block; height: 42px; width: auto; }
 .brand { font-weight: 800; font-size: 22px; color: #c6262e; text-decoration: none; }
-.topnav { display: flex; align-items: center; gap: 4px; margin-left: auto; }
-.topnav a, .topnav summary { color: var(--ink); text-decoration: none; font-size: 16px; font-weight: 600; padding: 8px 10px; border-radius: var(--r); white-space: nowrap; cursor: pointer; }
-.topnav a:hover, .topnav summary:hover { color: var(--accent); }
-.topnav a[aria-current], .topnav a[data-cur], .topnav summary[data-cur] { color: var(--accent); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.topnav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.topnav a, .topnav summary { color: var(--ink); text-decoration: none; font-size: 15.5px; font-weight: 600; padding: 9px 12px; border-radius: 999px; white-space: nowrap; cursor: pointer; }
+.topnav a:hover, .topnav summary:hover { background: var(--soft); }
+.topnav a[aria-current], .topnav a[data-cur], .topnav summary[data-cur] { color: var(--accent); background: var(--accent-soft); }
 .topnav-more { position: relative; }
 .topnav-more summary { list-style: none; }
 .topnav-more summary::-webkit-details-marker { display: none; }
@@ -97,59 +100,59 @@ a { color: var(--accent); }
 .topnav-menu a:hover { background: var(--soft); color: var(--ink); }
 .topnav-all { display: none; }
 
-/* ---------- първият екран: заглавие и търсачка вляво (~40%), голяма снимка на хотел вдясно ---------- */
-.first { display: grid; grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); gap: 56px; align-items: stretch; padding: 12px 0 64px; }
-.first-main { display: flex; flex-direction: column; min-width: 0; }
-.first-title { margin: 0 0 22px; font-size: clamp(44px, 4.9vw, 72px); line-height: .98; font-weight: 700; letter-spacing: -.025em; }
-.first-note { margin: 14px 0 0; color: var(--ink-2); font-size: 15px; max-width: 46ch; }
-.cover { margin: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 480px; }
-.cover-img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: var(--cover-pos, 50% 50%); border-radius: 4px; background: var(--soft); }
-.cover figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding-top: 10px; font-size: 14px; color: var(--ink-2); }
-.cover figcaption a { color: var(--ink); font-weight: 600; text-decoration: none; }
-.cover figcaption a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+/* ---------- първият екран: широка лента със снимка на хотел, заглавието върху нея, търсачката отдолу (застъпва лентата) ---------- */
+.first { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 400px; padding: 56px 0 104px; color: #fff; background: #23384a; }
+.cover { position: absolute; inset: 0; z-index: -1; margin: 0; overflow: hidden; }
+.cover-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--cover-pos, 50% 55%); }
+/* равномерно затъмняване (без преливане) – за да се чете белият текст на всяка снимка */
+.cover::after { content: ''; position: absolute; inset: 0; background: rgba(10, 22, 34, .42); }
+.cover figcaption { position: absolute; right: 16px; top: 12px; z-index: 1; font-size: 13.5px; color: rgba(255, 255, 255, .9); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.cover figcaption a { color: #fff; font-weight: 600; text-decoration: none; }
+.cover figcaption a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.first-in { position: relative; width: 100%; }
+.first-title { margin: 0; font-size: clamp(40px, 4.4vw, 60px); line-height: 1.04; font-weight: 800; letter-spacing: -.02em; text-shadow: 0 1px 12px rgba(0, 0, 0, .25); }
+.first-sub { margin: 10px 0 0; font-size: clamp(17px, 1.5vw, 20px); max-width: 52ch; color: rgba(255, 255, 255, .95); text-shadow: 0 1px 8px rgba(0, 0, 0, .3); }
 
-/* кампания: една тясна типографска лента, кодът е свързан с полето за промокод */
-.campaign { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 14px; padding: 9px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 15.5px; }
-.campaign strong { font-weight: 600; }
-.campaign .link-btn { font-weight: 600; }
-.campaign .on { color: var(--ok); font-weight: 600; }
-
-/* ---------- търсачката: една външна граница, етикетите остават над стойностите ---------- */
-.sf { position: relative; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-lg); }
-.sf-field { position: relative; display: grid; align-content: start; gap: 2px; min-width: 0; padding: 12px 16px 13px; }
-.sf-row { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
-.sf-row > .sf-field + .sf-field { border-left: 1px solid var(--line); }
-.sf-label { font-size: 13.5px; font-weight: 600; color: var(--ink-2); letter-spacing: .01em; cursor: default; }
+/* ---------- търсачката: хоризонтална лента с отделни полета; на началната страница застъпва снимката ---------- */
+.search-wrap { position: relative; z-index: 10; }
+body.is-home .search-wrap { margin-top: -72px; }
+.sf { position: relative; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1.25fr) minmax(0, 1fr) auto; gap: 8px; padding: 8px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow-card); border: 1px solid var(--line); }
+.sf-field { position: relative; display: grid; align-content: center; gap: 1px; min-width: 0; min-height: 64px; padding: 9px 14px; border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--surface); }
+.sf-label { font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: default; }
 label.sf-label { cursor: text; }
-#where { width: 100%; min-width: 0; height: 30px; padding: 0; border: 0; outline: 0; background: transparent; font-size: 18px; font-weight: 500; color: var(--ink); }
+#where { width: 100%; min-width: 0; height: 26px; padding: 0; border: 0; outline: 0; background: transparent; font-size: 17px; font-weight: 600; color: var(--ink); }
 #where::placeholder { color: var(--ink-3); font-weight: 400; }
-/* избран хотел: името се чете цяло (на няколко реда), под него – курортът; при фокус – отново полето */
+/* избран хотел: името се чете цяло, под него – курортът; при фокус – отново полето */
 .where-sel { display: none; }
-.where.has-sel:not(:focus-within) .where-sel { display: grid; gap: 1px; padding-bottom: 1px; pointer-events: none; }
+.where.has-sel:not(:focus-within) .where-sel { display: grid; gap: 0; pointer-events: none; }
 .where.has-sel:not(:focus-within) #where { position: absolute; inset: 0; height: auto; opacity: 0; cursor: text; }
-.where-sel strong { font-size: 18px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.where-sel span { font-size: 14px; color: var(--ink-2); }
-.sf-btn { display: grid; justify-items: start; gap: 1px; width: 100%; margin: 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
-.sf-btn::after { content: ''; position: absolute; inset: 0; } /* цялото поле е бутонът */
-.sf-field:has(.sf-btn:hover), .sf-field:has(.sf-btn[aria-expanded="true"]) { background: var(--soft); }
-.sf-row > .sf-field:first-child:has(.sf-btn:hover), .sf-row > .sf-field:first-child:has(.sf-btn[aria-expanded="true"]) { border-bottom-left-radius: 0; }
-.sf-value { font-size: 18px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.where-sel strong { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.where-sel span { font-size: 13.5px; color: var(--ink-2); }
+.sf-btn { display: grid; justify-items: start; gap: 0; width: 100%; margin: 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.sf-btn::after { content: ''; position: absolute; inset: 0; border-radius: inherit; } /* цялото поле е бутонът */
+.sf-field:has(.sf-btn:hover) { border-color: var(--ink-2); }
+.sf-field:has(.sf-btn[aria-expanded="true"]) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.sf-value { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .sf-value.placeholder { color: var(--ink-3); font-weight: 400; }
-.sf-sub { font-size: 14px; color: var(--ink-2); }
+.sf-sub { font-size: 13.5px; color: var(--ink-2); }
 .sf-btn:focus-visible { outline: none; }
-.sf-field:has(.sf-btn:focus-visible), .seg.where:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
-.seg.where { border-radius: var(--r-lg) var(--r-lg) 0 0; }
-.sf-row > .sf-field:first-child { border-radius: 0; }
-.sf-err { margin: 4px 0 0; color: var(--danger); font-size: 14.5px; font-weight: 600; }
+.sf-field:has(.sf-btn:focus-visible), .seg.where:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-soft); }
+.sf-err { margin: 3px 0 0; color: var(--danger); font-size: 14px; font-weight: 600; }
+.sf-field.has-err { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
 .sf-field.has-err .sf-label { color: var(--danger); }
-.sf-field.has-err { box-shadow: inset 3px 0 0 var(--danger); }
-.sf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 12px 12px 12px; border-top: 1px solid var(--line); }
-.go { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; min-width: 210px; padding: 0 26px; border: 0; border-radius: var(--r); background: var(--accent); color: #fff; font-weight: 700; font-size: 17.5px; letter-spacing: .005em; cursor: pointer; }
+.sf-actions { display: flex; align-items: stretch; }
+.go { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; min-width: 180px; padding: 0 28px; border: 0; border-radius: var(--r-lg); background: var(--accent); color: #fff; font-weight: 700; font-size: 18px; cursor: pointer; }
 .go:hover { background: var(--accent-hover); }
 .go[aria-busy="true"] { cursor: progress; }
 .go .spinner { border-color: rgba(255, 255, 255, .35); border-top-color: #fff; }
-.form-error { color: var(--danger); font-weight: 600; margin: 10px 0 0; }
+.sf-under { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 28px; padding: 12px 4px 0; }
+.form-error { color: var(--danger); font-weight: 600; margin: 8px 0 0; }
 .form-error:empty { display: none; }
+/* кампания: един ред до промокода; кодът се проверява в полето „Промокод“ */
+.campaign { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; font-size: 15.5px; }
+.campaign strong { font-weight: 600; }
+.campaign .link-btn { font-weight: 600; }
+.campaign .on { color: var(--ok); font-weight: 600; }
 
 /* промокод: второстепенно действие до бутона */
 .promo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 15.5px; min-width: 0; }
@@ -240,76 +243,82 @@ button.link { background: none; border: 0; color: var(--accent); padding: 8px 0 
 
 /* ---------- началната страница: секции ---------- */
 .home { padding-bottom: 24px; }
-.sec { padding: 56px 0 8px; }
-.sec + .sec { border-top: 1px solid var(--line); margin-top: 48px; }
-.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 28px; margin-bottom: 8px; }
-.sec-head h2 { margin: 0; font-size: clamp(30px, 3vw, 40px); line-height: 1.05; font-weight: 700; letter-spacing: -.02em; }
-.sec-note { margin: 0 0 24px; color: var(--ink-2); max-width: 70ch; }
+.sec { padding: 48px 0 8px; }
+.sec.alt { background: var(--band); padding-bottom: 48px; margin-top: 40px; }
+.sec-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin-bottom: 6px; }
+.sec-head h2 { margin: 0; font-size: clamp(24px, 2.2vw, 30px); line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+.sec-note { margin: 0 0 20px; color: var(--ink-2); max-width: 80ch; }
 
-/* горещи цени: подбрани хотелски предложения; периодът е до заглавието */
-.periods { display: flex; flex-wrap: wrap; gap: 6px; }
-.period { display: inline-grid; gap: 0; text-align: left; padding: 7px 14px; border: 1px solid var(--line-2); border-radius: var(--r); background: transparent; cursor: pointer; }
-.period strong { font-size: 15.5px; font-weight: 600; }
-.period span { font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.period:hover { border-color: var(--ink); }
-.period[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.period[aria-selected="true"] span { color: rgba(255, 255, 255, .78); }
-.offers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(276px, 1fr)); gap: 36px 28px; }
-.offer { display: flex; flex-direction: column; min-width: 0; }
-.offer-img { display: block; aspect-ratio: 3 / 2; border-radius: 4px; overflow: hidden; background: var(--soft); }
+/* оценка на гостите: числото в кутийка, думата и броят отзиви (от нашия сайт, от 5) */
+.score { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.score b { display: inline-grid; place-items: center; min-width: 36px; height: 28px; padding: 0 6px; border-radius: 6px 6px 6px 0; background: var(--score); color: #fff; font-size: 14.5px; font-weight: 700; }
+.score strong { color: var(--ink); font-weight: 600; }
+
+/* горещи цени: карти като в резервационните сайтове; периодът – до заглавието */
+.periods { display: flex; flex-wrap: wrap; gap: 8px; }
+.period { display: inline-grid; gap: 0; text-align: left; padding: 7px 16px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); cursor: pointer; }
+.period strong { font-size: 15px; font-weight: 600; }
+.period span { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.period:hover { border-color: var(--ink-2); }
+.period[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.period[aria-selected="true"] span { color: var(--accent); }
+.offers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 20px; }
+.offer { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; transition: box-shadow 160ms var(--ease-out); }
+@media (hover: hover) { .offer:hover { box-shadow: 0 6px 20px rgba(26, 29, 33, .12); } }
+.offer-img { display: block; aspect-ratio: 16 / 10; background: var(--soft); }
 .offer-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.offer-body { display: flex; flex-direction: column; flex: 1; gap: 3px; padding-top: 12px; }
-.offer-name { margin: 0; font-size: 19px; line-height: 1.22; font-weight: 700; letter-spacing: -.005em; overflow-wrap: anywhere; }
+.offer-body { display: flex; flex-direction: column; flex: 1; gap: 4px; padding: 14px 16px 16px; }
+.offer-name { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
 .offer-name a { color: var(--ink); text-decoration: none; }
 .offer-name a::after { content: ''; position: absolute; inset: 0; } /* цялата карта води към проверката */
-.offer { position: relative; }
 .offer-name a:focus-visible { outline: none; }
-.offer:has(.offer-name a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 4px; }
-@media (hover: hover) { .offer:hover .offer-name a { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } }
-.offer-where { color: var(--ink-2); font-size: 15px; }
-.offer-where .stars { color: #b07d1a; letter-spacing: 1px; }
-.offer-stay { margin-top: 6px; font-size: 15px; }
-.offer-room { font-size: 14.5px; color: var(--ink-2); }
-.offer-price { margin-top: auto; padding-top: 12px; display: grid; gap: 1px; }
-.offer-price .sum { font-size: 27px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.offer-price .unit { font-size: 14.5px; color: var(--ink); }
-.offer-price .checked { font-size: 13.5px; color: var(--ink-2); }
-.offer-flags { display: grid; gap: 2px; margin-top: 6px; font-size: 14px; }
+.offer:has(.offer-name a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.offer-where { color: var(--ink-2); font-size: 14.5px; }
+.offer-where .stars { color: #d6a21e; letter-spacing: 1px; }
+.offer .score { margin-top: 4px; }
+.offer-stay { margin-top: 8px; font-size: 14.5px; }
+.offer-room { font-size: 14px; color: var(--ink-2); }
+.offer-flags { display: grid; gap: 2px; margin-top: 8px; font-size: 13.5px; }
 .offer-flags .eb { color: var(--ok); font-weight: 600; }
 .offer-flags .rq { color: var(--warn); font-weight: 600; }
-.offer-act { margin-top: 12px; align-self: start; position: relative; z-index: 1; pointer-events: none; } /* кликът минава през връзката на името */
-.offer-act .btn-line { border-color: var(--accent); color: var(--accent); }
+/* цената – долу вдясно, с ясна единица: общо за престоя */
+.offer-foot { margin-top: auto; padding-top: 14px; display: grid; gap: 12px; }
+.offer-price { display: grid; gap: 1px; padding-top: 12px; border-top: 1px solid var(--line); }
+.offer-price .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.offer-price .sum { font-size: 24px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.offer-price .unit { font-size: 13.5px; color: var(--ink); }
+.offer-price .checked { font-size: 12.5px; color: var(--ink-2); }
+.offer-act { position: relative; z-index: 1; pointer-events: none; } /* кликът минава през връзката на името */
+.offer-act .btn-line { width: 100%; border-color: var(--accent); color: var(--accent); padding: 10px 14px; font-size: 15.5px; white-space: nowrap; }
 @media (hover: hover) { .offer:hover .offer-act .btn-line { background: var(--accent); color: #fff; } }
 
-/* курорти: указател – една силна снимка и подреден списък */
-.resorts { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: start; }
-.resorts-fig { margin: 0; }
-.resorts-fig img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; background: var(--soft); }
-.resorts-fig figcaption { padding-top: 8px; font-size: 14px; color: var(--ink-2); }
-.resorts-list { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 40px; }
-.resorts-list li { break-inside: avoid; border-bottom: 1px solid var(--line); }
-.resorts-list a { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 13px 2px; color: var(--ink); text-decoration: none; }
-.resorts-list a strong { font-size: 21px; font-weight: 600; letter-spacing: -.01em; }
-.resorts-list a span { color: var(--ink-2); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.resorts-list a:hover strong { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.resorts-more { margin: 18px 0 0; color: var(--ink-2); font-size: 15px; }
+/* курорти: карти със снимка и броя хотели (на телефона – ред, който се плъзга) */
+.resorts-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.resort-card { display: grid; gap: 8px; color: var(--ink); text-decoration: none; }
+.resort-card .ri { display: block; aspect-ratio: 1 / 1; border-radius: var(--r-lg); overflow: hidden; background: var(--soft); }
+.resort-card img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 300ms var(--ease-out); }
+@media (hover: hover) { .resort-card:hover img { transform: scale(1.04); } .resort-card:hover strong { color: var(--accent); } }
+.resort-card strong { display: block; font-size: 17px; font-weight: 700; }
+.resort-card small { display: block; color: var(--ink-2); font-size: 14px; }
+.resorts-more { margin: 16px 0 0; color: var(--ink-2); font-size: 15px; }
 
-/* подбрани хотели (популярни, колекции): ред, който се плъзга */
+/* подбрани хотели (популярни, колекции): ред от карти, който се плъзга */
 .hrow-wrap { position: relative; }
-.hrow { display: grid; grid-auto-flow: column; grid-auto-columns: 264px; gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 14px; scrollbar-width: thin; }
+.hrow { display: grid; grid-auto-flow: column; grid-auto-columns: 272px; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 14px; scrollbar-width: thin; }
 .tile { scroll-snap-align: start; min-width: 0; }
-.tile-btn { text-decoration: none; display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
-.tile-img { position: relative; display: block; aspect-ratio: 3 / 2; background: var(--soft); overflow: hidden; border-radius: 4px; }
+.tile-btn { text-decoration: none; display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; border-radius: var(--r-lg); overflow: hidden; transition: box-shadow 160ms var(--ease-out); }
+@media (hover: hover) { .tile-btn:hover { box-shadow: 0 6px 20px rgba(26, 29, 33, .12); } }
+.tile-img { position: relative; display: block; aspect-ratio: 16 / 10; background: var(--soft); overflow: hidden; }
 .tile-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tile-body { flex: 1; display: flex; flex-direction: column; gap: 2px; padding-top: 10px; }
-.tile-name { font-size: 17px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
-.tile-btn:hover .tile-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.tile-meta { color: var(--ink-2); font-size: 14.5px; }
-.tile-meta .stars { color: #b07d1a; }
-.tile-tags { color: var(--ink-2); font-size: 14px; }
-.hrow-btn { position: absolute; top: 28%; z-index: 2; width: 44px; height: 44px; border-radius: var(--r); border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font-size: 24px; line-height: 1; cursor: pointer; box-shadow: var(--shadow-pop); }
-.hrow-btn.prev { left: -18px; }
-.hrow-btn.next { right: -18px; }
+.tile-body { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px 14px; }
+.tile-name { font-size: 16.5px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+.tile-meta { color: var(--ink-2); font-size: 14px; }
+.tile-meta .stars { color: #d6a21e; }
+.tile-tags { color: var(--ink-2); font-size: 13.5px; }
+.tile .score { margin-top: auto; padding-top: 8px; }
+.hrow-btn { position: absolute; top: 26%; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 24px; line-height: 1; cursor: pointer; box-shadow: var(--shadow-card); }
+.hrow-btn.prev { left: -20px; }
+.hrow-btn.next { right: -20px; }
 @media (hover: none) { .hrow-btn { display: none; } }
 .hrow-wrap.fits .hrow-btn { display: none; }
 
@@ -328,7 +337,7 @@ button.link { background: none; border: 0; color: var(--accent); padding: 8px 0 
 .code-chip { border: 1px solid var(--line-2); border-radius: 6px; padding: 1px 8px; font-weight: 700; letter-spacing: .04em; font-size: 14px; }
 
 /* ---------- долна част ---------- */
-.foot { background: var(--ink); color: rgba(255, 255, 255, .78); padding: 40px 0 28px; margin-top: 64px; }
+.foot { background: #0f2238; color: rgba(255, 255, 255, .8); padding: 40px 0 28px; margin-top: 64px; }
 .foot-in { display: grid; gap: 22px; }
 .foot-grid { display: grid; gap: 22px; }
 .foot-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; }
@@ -349,17 +358,12 @@ button.link { background: none; border: 0; color: var(--accent); padding: 8px 0 
 .foot-areas { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .14); font-size: 14px; }
 .foot-areas a { color: rgba(255, 255, 255, .72); }
 
-/* ---------- страниците на курорт, контакти, условия: търсачката е в един ред, без заглавие и снимка ---------- */
-body:not(.is-home) .first { display: block; padding: 4px 0 20px; }
-body:not(.is-home) .first-title, body:not(.is-home) .cover, body:not(.is-home) .first-note, body:not(.is-home) .campaign { display: none !important; }
-body:not(.is-home) .sf { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) auto; }
-body:not(.is-home) .sf-row { border-top: 0; border-left: 1px solid var(--line); }
-body:not(.is-home) .seg.where { border-radius: var(--r-lg) 0 0 var(--r-lg); }
-body:not(.is-home) .sf-actions { border-top: 0; border-left: 1px solid var(--line); padding: 10px; flex-wrap: nowrap; }
-body:not(.is-home) .go { min-width: 0; }
-body:not(.is-home) .sf-actions .promo { display: none; }
-body:not(.is-home) .first-main::after { content: none; }
-.compact-promo { margin: 8px 0 0; }
+/* ---------- страниците на курорт, резултати, хотел, контакти: без лентата със снимката; търсачката – най-горе ---------- */
+body:not(.is-home) .first { display: none; }
+body:not(.is-home) .search-wrap { margin-top: 16px; }
+body:not(.is-home) .sf { box-shadow: none; }
+body:not(.is-home) .sf-under .campaign { display: none !important; }
+body:not(.is-home) .sf-under { padding-top: 8px; }
 
 .seo-area { margin: 26px 0 34px; }
 .seo-area h1 { margin: 0; font-size: clamp(32px, 3.4vw, 46px); line-height: 1.05; letter-spacing: -.02em; }
@@ -374,64 +378,52 @@ body:not(.is-home) .first-main::after { content: none; }
 
 /* ---------- телефон и таблет ---------- */
 @media (max-width: 1100px) {
-  .first { gap: 40px; }
   .topnav a:nth-of-type(n+6) { display: none; }
+  .resorts-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 1023px) {
   .wrap { padding: 0 24px; }
-  .first { grid-template-columns: 1fr; gap: 28px; padding-bottom: 40px; }
-  .cover { min-height: 0; grid-template-rows: auto auto; }
-  .cover-img { aspect-ratio: 16 / 9; height: auto; }
-  .first-title { font-size: clamp(40px, 7vw, 60px); }
-  .resorts { grid-template-columns: 1fr; gap: 24px; }
-  .resorts-fig img { aspect-ratio: 16 / 9; }
+  .sf { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sf .where { grid-column: 1 / -1; }
+  .sf-actions { grid-column: 1 / -1; }
+  .go { width: 100%; min-height: 56px; }
   .cal-pop { width: min(680px, calc(100vw - 48px)); }
 }
 @media (max-width: 900px) {
   .topnav > a, .topnav > .topnav-more:not(.topnav-all) { display: none; }
   .topnav-all { display: block; }
-  .topbar { min-height: 64px; }
-  body:not(.is-home) .sf { grid-template-columns: 1fr; }
-  body:not(.is-home) .sf-row { border-left: 0; border-top: 1px solid var(--line); }
-  body:not(.is-home) .seg.where { border-radius: var(--r-lg) var(--r-lg) 0 0; }
-  body:not(.is-home) .sf-actions { border-left: 0; border-top: 1px solid var(--line); }
-  body:not(.is-home) .go { width: 100%; }
+  .topbar { min-height: 60px; }
 }
 @media (max-width: 700px) {
   .wrap { padding: 0 16px; }
   .logo img { height: 36px; }
-  .first { padding: 0 0 32px; gap: 22px; }
-  .first-title { font-size: 40px; margin-bottom: 16px; }
-  .campaign { font-size: 15px; }
-  .sf-row { grid-template-columns: 1fr; }
-  .sf-row > .sf-field + .sf-field { border-left: 0; border-top: 1px solid var(--line); }
-  .sf-actions { padding: 12px; }
-  .go { width: 100%; }
-  .promo { width: 100%; justify-content: center; }
-  .promo-chip, .promo-form { justify-content: center; }
-  .cover-img { aspect-ratio: 4 / 3; object-position: var(--cover-pos-m, 50% 50%); }
-  .first-note { font-size: 14.5px; }
-  /* прозорчетата – под своето поле, на цялата ширина на формата (полетата са на цял ред) */
+  /* телефон: лого и „Курорти“ → снимката със заглавието (ниска) → търсачката, до „Търси хотели“ без превъртане */
+  .first { min-height: 0; padding: 40px 0 76px; }
+  .cover-img { object-position: var(--cover-pos-m, 50% 60%); }
+  .first-title { font-size: 34px; }
+  .first-sub { font-size: 16px; margin-top: 6px; }
+  .cover figcaption { right: 12px; top: 8px; font-size: 12.5px; }
+  body.is-home .search-wrap { margin-top: -56px; }
+  .sf { grid-template-columns: 1fr; padding: 6px; gap: 6px; border-radius: 14px; }
+  .sf-field { min-height: 60px; }
+  .sf-under { justify-content: center; padding-top: 10px; }
+  .campaign { justify-content: center; text-align: center; font-size: 15px; }
+  .promo { justify-content: center; }
+  /* прозорчетата – под своето поле, на цялата ширина на формата */
   .pop { left: -1px !important; right: -1px !important; width: auto !important; }
   .cal-pop, .pax-pop { max-height: min(78dvh, 640px); overflow: auto; overscroll-behavior: contain; }
   .months { grid-template-columns: 1fr; }
   .cal-pop { padding: 14px 12px 12px; }
   .day { height: 44px; }
-  .sec { padding-top: 40px; }
-  .sec + .sec { margin-top: 32px; }
-  .sec-head { display: grid; gap: 14px; }
-  /* горещи цени: вертикален списък – снимка вляво, текстът и цената вдясно */
-  .offers { grid-template-columns: 1fr; gap: 0; }
-  .offer { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--line); }
-  .offer:first-child { padding-top: 4px; }
-  .offer-img { aspect-ratio: 1 / 1; align-self: start; }
-  .offer-body { padding-top: 0; }
-  .offer-name { font-size: 18px; }
-  .offer-price .sum { font-size: 24px; }
-  .offer-act .btn-line { padding: 8px 14px; }
-  .resorts-list { columns: 1; }
-  .resorts-list a strong { font-size: 19px; }
-  .hrow { grid-auto-columns: 74%; gap: 16px; }
+  .sec { padding-top: 36px; }
+  .sec.alt { margin-top: 28px; padding-bottom: 32px; }
+  .sec-head { display: grid; gap: 12px; }
+  /* горещи цени и курорти – редове, които се плъзгат с пръст (по-къса страница) */
+  .offers, .resorts-grid { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 84%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 12px; scrollbar-width: none; }
+  .offers::-webkit-scrollbar, .resorts-grid::-webkit-scrollbar { display: none; }
+  .offer, .resorts-grid li { scroll-snap-align: start; }
+  .resorts-grid { grid-auto-columns: 40%; }
+  .hrow { grid-auto-columns: 78%; gap: 12px; }
 }
 
 /* ---------- резултати, филтри, карта, хотел, резервация (същите като преди, с новите цветове) ---------- */
@@ -777,9 +769,6 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
 
 /* ---------- състояния ---------- */
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.cover:empty { min-height: 480px; background: var(--soft); border-radius: 4px; }
-@media (max-width: 1023px) { .cover:empty { min-height: 0; aspect-ratio: 16 / 9; } }
-@media (max-width: 700px) { .cover:empty { aspect-ratio: 4 / 3; } }
 .none { padding: 28px 0 8px; max-width: 720px; }
 .none h2 { margin: 0 0 6px; font-size: 26px; line-height: 1.2; }
 .none p { margin: 0 0 16px; color: var(--ink-2); }

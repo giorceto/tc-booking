@@ -17,49 +17,52 @@
   <div class="wrap topbar"><!--LOGO--><!--TOPNAV--></div>
 </header>
 
+<section id="first" class="first" aria-labelledby="first-title">
+  <figure id="cover" class="cover"></figure>
+  <div class="wrap first-in">
+    <h1 id="first-title" class="first-title">Хотели в Турция</h1>
+    <p class="first-sub">Свободни стаи и цени в реално време от туроператорите в Турция. Плащате след потвърждение.</p>
+  </div>
+</section>
+
 <main class="wrap">
-  <section id="first" class="first" aria-labelledby="first-title">
-    <div class="first-main">
-      <h1 id="first-title" class="first-title">Хотели в Турция</h1>
+  <div class="search-wrap">
+    <form id="search" class="sf" autocomplete="off" novalidate>
+      <div class="sf-field seg where">
+        <label class="sf-label" for="where">Курорт или хотел</label>
+        <input id="where" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" aria-describedby="where-err" placeholder="Например Сиде или Rixos" spellcheck="false">
+        <div id="where-sel" class="where-sel" aria-hidden="true"></div>
+        <p id="where-err" class="sf-err" hidden></p>
+        <ul id="suggest" class="suggest pop" role="listbox" aria-label="Курорти и хотели" hidden></ul>
+      </div>
+      <div class="sf-field seg dates">
+        <span id="dates-label" class="sf-label">Дати</span>
+        <button type="button" id="dates-btn" class="sf-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="cal" aria-labelledby="dates-label dates-text dates-sub" aria-describedby="dates-err">
+          <span id="dates-text" class="sf-value placeholder">Настаняване – напускане</span>
+          <span id="dates-sub" class="sf-sub" hidden></span>
+        </button>
+        <p id="dates-err" class="sf-err" hidden></p>
+        <div id="cal" class="pop cal-pop" role="dialog" aria-label="Дати на престоя" hidden></div>
+      </div>
+      <div class="sf-field seg pax">
+        <span id="pax-label" class="sf-label">Гости и стаи</span>
+        <button type="button" id="pax-btn" class="sf-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pax" aria-labelledby="pax-label pax-text pax-sub" aria-describedby="pax-err">
+          <span id="pax-text" class="sf-value">2 възрастни</span>
+          <span id="pax-sub" class="sf-sub">1 стая</span>
+        </button>
+        <p id="pax-err" class="sf-err" hidden></p>
+        <div id="pax" class="pop pax-pop" role="dialog" aria-label="Гости и стаи" hidden></div>
+      </div>
+      <div class="sf-actions">
+        <button type="submit" class="go"><span class="go-txt">Търси хотели</span></button>
+      </div>
+    </form>
+    <div class="sf-under">
+      <div id="promo" class="promo"></div>
       <p id="banner" class="campaign" hidden></p>
-      <form id="search" class="sf" autocomplete="off" novalidate>
-        <div class="sf-field seg where">
-          <label class="sf-label" for="where">Курорт или хотел</label>
-          <input id="where" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" aria-describedby="where-err" placeholder="Например Сиде или Rixos" spellcheck="false">
-          <div id="where-sel" class="where-sel" aria-hidden="true"></div>
-          <p id="where-err" class="sf-err" hidden></p>
-          <ul id="suggest" class="suggest pop" role="listbox" aria-label="Курорти и хотели" hidden></ul>
-        </div>
-        <div class="sf-row">
-          <div class="sf-field seg dates">
-            <span id="dates-label" class="sf-label">Дати</span>
-            <button type="button" id="dates-btn" class="sf-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="cal" aria-labelledby="dates-label dates-text dates-sub" aria-describedby="dates-err">
-              <span id="dates-text" class="sf-value placeholder">Настаняване – напускане</span>
-              <span id="dates-sub" class="sf-sub" hidden></span>
-            </button>
-            <p id="dates-err" class="sf-err" hidden></p>
-            <div id="cal" class="pop cal-pop" role="dialog" aria-label="Дати на престоя" hidden></div>
-          </div>
-          <div class="sf-field seg pax">
-            <span id="pax-label" class="sf-label">Гости и стаи</span>
-            <button type="button" id="pax-btn" class="sf-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pax" aria-labelledby="pax-label pax-text pax-sub" aria-describedby="pax-err">
-              <span id="pax-text" class="sf-value">2 възрастни</span>
-              <span id="pax-sub" class="sf-sub">1 стая</span>
-            </button>
-            <p id="pax-err" class="sf-err" hidden></p>
-            <div id="pax" class="pop pax-pop" role="dialog" aria-label="Гости и стаи" hidden></div>
-          </div>
-        </div>
-        <div class="sf-actions">
-          <button type="submit" class="go"><span class="go-txt">Търси хотели</span></button>
-          <div id="promo" class="promo"></div>
-        </div>
-      </form>
-      <p id="form-error" class="form-error" role="alert"></p>
-      <p class="first-note">Цените са за целия престой в една стая и включват отстъпката за ранно записване. Плащате след потвърждение.</p>
     </div>
-    <figure id="cover" class="cover" hidden></figure>
-  </section>
+    <p id="form-error" class="form-error" role="alert"></p>
+  </div>
   <!--SEO-->
 
   <section id="status" class="status" aria-live="polite"></section>
