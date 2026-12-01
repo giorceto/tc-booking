@@ -143,6 +143,16 @@ test('сайтът: снимките от папките – само ако н�
   assert.strictEqual(c.full('H3').basis, 'concept');
   assert.ok(c.hotelIds().includes('H3'));
   assert.strictEqual(c.card('H9'), null);
+  // само снимки от папката – без страница на сайта и без наше описание (тук гърмеше началната страница)
+  store.set('H4', ours(2));
+  store.save();
+  const c4 = new ContentStore(path.join(dir, 'content.json'), own);
+  assert.strictEqual(c4.summary('H4').big, `media/${'a'.repeat(19)}0.jpg`);
+  assert.deepStrictEqual(c4.summary('H4').amenityKeys, []);
+  assert.strictEqual(c4.summary('H4').text, '');
+  assert.strictEqual(c4.card('H4').photos, 2);
+  assert.strictEqual(c4.full('H4').photos.length, 2);
+  for (const id of c4.hotelIds()) assert.ok(c4.summary(id), `summary(${id})`);
   // без файла със снимки – както досега
   const plain = new ContentStore(path.join(dir, 'content.json'), null, null);
   assert.strictEqual(plain.card('H3'), null);
