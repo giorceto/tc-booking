@@ -790,6 +790,12 @@ body.is-home .first { min-height: 480px; padding-top: 120px; }
 /* горната лента над снимката: малко по-тъмно горе, за да се четат белите букви (без цветни преливания) */
 body.is-home .cover::before { content: ''; position: absolute; inset: 0 0 auto; height: 96px; z-index: 1; background: rgba(10, 22, 34, .25); }
 .cover figcaption { top: auto; bottom: 86px; }
+/* снимката продължава надолу зад търсачката до първия раздел („Горещи цени“) – без бяла ивица между тях;
+   --cover-ext се мери в site.js (fitCover). Промокодът, грешката и съобщенията върху снимката са на бял фон. */
+body.is-home .cover { bottom: calc(-1 * var(--cover-ext, 0px)); }
+body.is-home .cover figcaption { margin-bottom: var(--cover-ext, 0px); } /* името на хотела остава над търсачката */
+body.is-home #status { position: relative; }
+body.is-home .first.ext ~ main .promo:not(:empty), body.is-home .first.ext ~ main .form-error:not(:empty), body.is-home .first.ext ~ main #status p { width: fit-content; max-width: 100%; padding: 6px 14px; border-radius: 12px; background: rgba(255, 255, 255, .95); box-shadow: 0 2px 10px rgba(16, 24, 40, .12); }
 
 /* кампания: тъмна заоблена лента с бутон (до промокода) */
 .sf-under { display: grid; gap: 12px; }
