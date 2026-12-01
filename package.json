@@ -9,6 +9,7 @@
     "selftest": "node scripts/selftest.js",
     "search": "node scripts/search.js",
     "import-site": "node scripts/import-site.js",
+    "import-photos": "node scripts/import-photos.js",
     "test": "node --test"
   },
   "license": "UNLICENSED"

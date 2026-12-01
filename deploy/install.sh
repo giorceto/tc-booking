@@ -45,6 +45,11 @@ NODE="$(command -v node || true)"
 NODE_MAJOR="$("$NODE" -p 'process.versions.node.split(".")[0]')"
 [ "$NODE_MAJOR" -ge 20 ] || die "Node $("$NODE" -v) – трябва 20 или по-нов"
 ok "Node $("$NODE" -v) ($NODE)"
+# ImageMagick – за снимките на хотелите от Google Drive (scripts/import-photos.js смалява снимките)
+if ! command -v convert >/dev/null; then
+  if command -v apt-get >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq imagemagick >/dev/null 2>&1; then ok "ImageMagick инсталиран"
+  else warn "няма ImageMagick (convert) – снимките от Drive няма да се теглят: apt-get install -y imagemagick"; fi
+else ok "ImageMagick ($(command -v convert))"; fi
 
 # ---------- 2. .env ----------
 step "2. Настройки (.env)"
@@ -163,6 +168,37 @@ ok "внос от сайта всяка нощ ($IMPORT.timer)"
 if [ ! -f data/content.json ]; then
   systemctl start --no-block "$IMPORT.service"
   ok "първият внос върви във фона (~10 мин): journalctl -u $IMPORT -f"
+fi
+
+# нощно теглене на снимки на хотелите от Google Drive (scripts/import-photos.js; папките – PHOTOS_DRIVE_ROOTS в .env)
+PHOTOS=tc-booking-photos
+CHANGED=0
+write_unit "$UNIT_DIR/$PHOTOS.service" "[Unit]
+Description=TC Booking – снимки на хотелите от Google Drive
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=$APP_DIR
+ExecStart=$NODE scripts/import-photos.js
+Environment=TZ=Europe/Sofia" && CHANGED=1
+write_unit "$UNIT_DIR/$PHOTOS.timer" "[Unit]
+Description=TC Booking – нощно теглене на снимки от Drive
+
+[Timer]
+OnCalendar=*-*-* 05:40:00
+RandomizedDelaySec=20m
+Persistent=true
+
+[Install]
+WantedBy=timers.target" && CHANGED=1
+[ "$CHANGED" = 1 ] && systemctl daemon-reload
+systemctl enable --quiet --now "$PHOTOS.timer"
+ok "снимки от Drive всяка нощ ($PHOTOS.timer)"
+if grep -q '^PHOTOS_DRIVE_ROOTS=.' .env 2>/dev/null && [ ! -f data/hotel-photos.json ]; then
+  systemctl start --no-block "$PHOTOS.service"
+  ok "първото теглене на снимки върви във фона (~1–2 часа): journalctl -u $PHOTOS -f"
 fi
 
 # ---------- 6. Caddy ----------

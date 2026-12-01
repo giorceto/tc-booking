@@ -60,6 +60,8 @@ src/
     store.js             data/content.json, връзване с каталога (H<id>), преглед в админа
     home.js              началната страница: снимки, курорти, колекции, промоции (GET /api/home)
     hot.js               „Горещи цени“: нощно търсене за летни дати в най-големите курорти
+    drive.js             публична папка в Google Drive: списък и смалени снимки (без ключ)
+    hotelphotos.js       снимки на хотелите без снимки на сайта – от папките им в Drive
   auth.js                служители: node src/auth.js add <име>
   promotions.js          промоциите на началната страница (Админ → Начална страница)
   server.js              npm start
@@ -70,6 +72,7 @@ deploy/
   install.sh             качване/обновяване на сървъра (systemd + блок в Caddy), виж docs/deploy.md
 scripts/
   import-site.js         внос на снимки и описания от сайта (всяка нощ на сървъра)
+  import-photos.js       снимки на хотелите от папките им в Google Drive (всяка нощ на сървъра)
   selftest.js            проверка на входа при всички оператори
   search.js              пробно търсене от командния ред
 test/                    тестове без мрежа (npm test)

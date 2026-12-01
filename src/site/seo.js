@@ -47,6 +47,8 @@ function snippet(text, max = 155) {
 function createSeo({ catalog, content = null, geo = null, legal = null, searchable, template, publicUrl = '', index = false, heroImage = '', cacheMs = 10 * 60000 }) {
   const base = publicUrl.replace(/\/+$/, '');
   const abs = (p) => (base ? `${base}/${p}` : '');
+  // снимките от нашия сървър (media/…) са с относителен адрес – за Google и социалните мрежи трябва пълен
+  const absImg = (u) => (!u ? '' : /^https?:\/\//.test(u) ? u : abs(u));
   const cache = new Map(); // ключ -> { at, page }
   const resolve = (id) => (catalog.resolve ? catalog.resolve(id) : id);
 
@@ -85,7 +87,7 @@ function createSeo({ catalog, content = null, geo = null, legal = null, searchab
       `<meta property="og:title" content="${esc(title)}">`,
       `<meta property="og:description" content="${esc(description)}">`,
       canonical ? `<meta property="og:url" content="${esc(canonical)}">` : '',
-      image ? `<meta property="og:image" content="${esc(image)}">` : '',
+      absImg(image) ? `<meta property="og:image" content="${esc(absImg(image))}">` : '',
       `<meta name="twitter:card" content="summary_large_image">`,
       ...ld.map(jsonLd),
     ].filter(Boolean).join('\n');
@@ -187,7 +189,7 @@ function createSeo({ catalog, content = null, geo = null, legal = null, searchab
       ld: [
         {
           '@context': 'https://schema.org', '@type': 'Hotel', name: h.name, url: abs(hotelPath(h)) || undefined, description,
-          image: photos.slice(0, 6).map((p) => p.big),
+          image: photos.slice(0, 6).map((p) => absImg(p.big)).filter(Boolean),
           address: { '@type': 'PostalAddress', addressLocality: name, addressCountry: 'TR' },
           ...(st ? { starRating: { '@type': 'Rating', ratingValue: st } } : {}),
           ...(g ? { geo: { '@type': 'GeoCoordinates', latitude: g.lat, longitude: g.lon } } : {}),

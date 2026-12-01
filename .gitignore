@@ -3,6 +3,7 @@ node_modules/
 logs/
 data/*.json
 data/contracts/
+data/media/
 !data/seed/
 *.log
 data/*.tmp

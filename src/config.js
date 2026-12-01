@@ -64,6 +64,8 @@ module.exports = {
   SEO_INDEX: env.SEO_INDEX === '1',
   // Голямата снимка най-горе на страницата за търсене (празно – снимката от началото на сайта)
   HERO_IMAGE: env.HERO_IMAGE || undefined,
+  // папките в Google Drive със снимки на хотелите (npm run import-photos) – id или целият адрес …/folders/<id>, със запетаи
+  PHOTOS_DRIVE_ROOTS: String(env.PHOTOS_DRIVE_ROOTS || '').split(',').map((x) => (x.match(/folders\/([\w-]+)/) || [null, x.trim()])[1]).filter(Boolean),
   // Кога всяка нощ се обновява каталогът от операторите (местно време, hh:mm)
   CATALOG_TIME: env.CATALOG_TIME || '03:40',
   // Кога всяка нощ се търсят „Горещите цени“ за началната страница (след каталога)

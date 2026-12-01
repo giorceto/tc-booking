@@ -43,12 +43,13 @@ class MediaStore {
   }
 
   /** @returns {{ url, file, width, height, bytes }} */
-  save(buf) {
+  // minWidth – за снимките на хотелите от Drive (scripts/import-photos.js) е по-малко: те са за галерията, не за първия екран
+  save(buf, { minWidth = MIN_WIDTH } = {}) {
     if (!buf || !buf.length) throw new Error('Няма файл');
     if (buf.length > MAX_BYTES) throw new Error(`Файлът е над ${MAX_BYTES / 1024 / 1024} MB – намалете го до 2400–3000 px широчина`);
     const info = probe(buf);
     if (!info) throw new Error('Само JPEG, PNG или WebP');
-    if (info.width < MIN_WIDTH) throw new Error(`Снимката е ${info.width} px широка – трябва поне ${MIN_WIDTH} px (иначе е като сегашните от сайта)`);
+    if (info.width < minWidth) throw new Error(`Снимката е ${info.width} px широка – трябва поне ${minWidth} px (иначе е като сегашните от сайта)`);
     const file = `${crypto.createHash('sha1').update(buf).digest('hex').slice(0, 20)}.${info.ext}`;
     fs.mkdirSync(this.dir, { recursive: true });
     const f = path.join(this.dir, file);
