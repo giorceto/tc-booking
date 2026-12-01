@@ -47,8 +47,13 @@ NODE_MAJOR="$("$NODE" -p 'process.versions.node.split(".")[0]')"
 ok "Node $("$NODE" -v) ($NODE)"
 # ImageMagick – за снимките на хотелите от Google Drive (scripts/import-photos.js смалява снимките)
 if ! command -v convert >/dev/null; then
-  if command -v apt-get >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq imagemagick >/dev/null 2>&1; then ok "ImageMagick инсталиран"
-  else warn "няма ImageMagick (convert) – снимките от Drive няма да се теглят: apt-get install -y imagemagick"; fi
+  if command -v apt-get >/dev/null; then
+    echo "  …  инсталирам ImageMagick (1–2 минути; ако apt е зает с обновления – чака до 2 минути)"
+    # без въпроси; ако друг apt държи заключването – чакаме до 120 s, после продължаваме без него
+    if DEBIAN_FRONTEND=noninteractive timeout 600 apt-get install -y -q -o DPkg::Lock::Timeout=120 imagemagick 2>&1 | tail -n 3 | sed 's/^/      /' && command -v convert >/dev/null; then ok "ImageMagick инсталиран"
+    elif DEBIAN_FRONTEND=noninteractive timeout 300 apt-get update -q -o DPkg::Lock::Timeout=120 >/dev/null 2>&1 && DEBIAN_FRONTEND=noninteractive timeout 600 apt-get install -y -q -o DPkg::Lock::Timeout=120 imagemagick 2>&1 | tail -n 3 | sed 's/^/      /' && command -v convert >/dev/null; then ok "ImageMagick инсталиран"
+    else warn "ImageMagick не се инсталира – снимките от Drive няма да се теглят; после: apt-get update && apt-get install -y imagemagick"; fi
+  else warn "няма ImageMagick (convert) – снимките от Drive няма да се теглят: инсталирайте imagemagick"; fi
 else ok "ImageMagick ($(command -v convert))"; fi
 
 # ---------- 2. .env ----------
