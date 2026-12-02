@@ -372,7 +372,7 @@ body:not(.is-home) .sf-under { padding-top: 8px; }
 .area-layout .seo-list li[hidden] { display: none; }
 .f-hint { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .seo-area h1 { margin: 0; font-size: clamp(32px, 3.4vw, 46px); line-height: 1.05; letter-spacing: -.02em; }
-.seo-area .sec-head p { max-width: 860px; color: var(--ink-2); margin: 8px 0 0; }
+.seo-area .sec-head p { color: var(--ink-2); margin: 8px 0 0; } /* на цялата ширина – като списъка с хотелите отдолу */
 .seo-area .sec-head { display: block; margin-bottom: 20px; }
 .seo-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px 24px; }
 .seo-hotel { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
