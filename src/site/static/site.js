@@ -2012,6 +2012,17 @@ function fitCover() {
   first.classList.toggle('ext', ext > 0);
 }
 
+// ---------- видеото горе на страницата на курорта: само на компютър, без „пести данни“ и без „по-малко движение“ ----------
+function initAreaVideo() {
+  const v = document.querySelector('.ah-video[data-src]');
+  if (!v) return;
+  const ok = matchMedia('(min-width: 900px)').matches && !reduceMotion() && !(navigator.connection && navigator.connection.saveData);
+  if (!ok) return;
+  v.addEventListener('playing', () => v.closest('.area-hero').classList.add('playing'), { once: true });
+  v.src = v.dataset.src;
+  v.play().catch(() => {});
+}
+
 // ---------- „Контакти“: картата на офисите (src/site/legal.js дава data-lat/data-lon на всеки офис) ----------
 // Без плочки (TCMap.enabled) картата и бутоните „Покажи на картата“ остават скрити – връзките към Google Maps работят и така.
 function initOfficeMap() {
@@ -2198,6 +2209,9 @@ function initAreaFilters() {
   if (!S.areas.length) fill($('status'), h('p', { class: 'note' }, 'Търсенето временно не работи. Моля, опитайте по-късно.'));
   loadUrl();
   loadHome();
-  if (PAGE.page === 'area') initAreaFilters();
+  if (PAGE.page === 'area') {
+    initAreaFilters();
+    initAreaVideo();
+  }
   if (PAGE.page === 'info') initOfficeMap();
 })();

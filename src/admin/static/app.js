@@ -38,6 +38,12 @@ const pax = (adults, children) => `${adults} възр.${children ? ` + ${childre
 const badge = (status) => h('span', { class: `badge s-${status}` }, STATUS[status] || status);
 
 // Качване на снимка (оригинал от хотела) – връща { url, width, height, bytes }
+async function uploadVideo(file) {
+  const r = await fetch('api/media-video', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'video/mp4' }, body: file });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `Грешка ${r.status}`);
+  return data;
+}
 async function uploadImage(file) {
   const r = await fetch('api/media', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': file.type || 'image/jpeg' }, body: file });
   const data = await r.json().catch(() => ({}));
@@ -47,15 +53,15 @@ async function uploadImage(file) {
 // адресът на качена снимка, гледан от админа (/admin/ -> /media/…)
 const mediaSrc = (u) => (/^media\//.test(u) ? `../${u}` : u);
 // поле за файл: качва и вика done(резултат)
-function fileButton(label, done) {
-  const inp = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', class: 'vh-file', onchange: async () => {
+function fileButton(label, done, video = false) {
+  const inp = h('input', { type: 'file', accept: video ? 'video/mp4' : 'image/jpeg,image/png,image/webp', class: 'vh-file', onchange: async () => {
     const f = inp.files[0];
     if (!f) return;
     btn.disabled = true;
     btn.textContent = 'Качваме…';
     try {
-      const res = await uploadImage(f);
-      toast(`Качена: ${res.width}×${res.height} px, ${Math.round(res.bytes / 1024)} KB`);
+      const res = video ? await uploadVideo(f) : await uploadImage(f);
+      toast(video ? `Качено видео: ${(res.bytes / 1024 / 1024).toFixed(1)} MB` : `Качена: ${res.width}×${res.height} px, ${Math.round(res.bytes / 1024)} KB`);
       await done(res);
     } catch (e) {
       toast(e.message, 'bad');
@@ -1067,6 +1073,7 @@ function drawHome(box, r) {
   const aSel = h('select', { 'aria-label': 'Курорт' }, Object.entries(AREA_NAMES).map(([k, n]) => h('option', { value: k }, n)));
   const aUrl = h('input', { placeholder: `${r.siteUrl}/img/…jpg`, 'aria-label': 'Адрес на снимката', class: 'h-wide' });
   const custom = Object.entries(r.areaImages);
+  const videos = Object.entries(r.areaVideos || {});
   // снимката на първия екран
   const cIn2 = h('input', { value: r.cover.hotelId || '', placeholder: 'H-номер, напр. H545', 'aria-label': 'Хотел за първия екран', class: 'promo-code' });
   const coverBox = h('section', { class: 'markup-box' },
@@ -1082,7 +1089,11 @@ function drawHome(box, r) {
     h('h2', { class: 'set-title' }, 'Снимки на курортите'),
     h('p', { class: 'muted small' }, `По подразбиране е снимката на най-добрия хотел в курорта. Тук може да се сложи друга – от нашия сайт (${r.siteUrl}) или качен оригинал (JPEG, поне 1600 px, до 6 MB). Празен адрес връща подразбиращата се.`),
     h('form', { class: 'promo-form', onsubmit: (e) => { e.preventDefault(); act('api/area-image', { area: aSel.value, url: aUrl.value }, 'Записано'); } }, aSel, aUrl, h('button', { class: 'primary', type: 'submit' }, 'Запиши'),
-      fileButton('Качи оригинал за курорта', (res) => act('api/area-image', { area: aSel.value, url: res.url }, `${AREA_NAMES[aSel.value] || aSel.value}: снимката е сменена`))),
+      fileButton('Качи оригинал за курорта', (res) => act('api/area-image', { area: aSel.value, url: res.url }, `${AREA_NAMES[aSel.value] || aSel.value}: снимката е сменена`)),
+      fileButton('Качи видео за курорта', (res) => act('api/area-video', { area: aSel.value, url: res.url }, `${AREA_NAMES[aSel.value] || aSel.value}: видеото е горе на страницата на курорта`), true)),
+    h('p', { class: 'muted small' }, 'Видеото (MP4, до 40 MB, най-добре 1920 px и 15–30 секунди без звук) е горе на страницата на курорта, под заглавието – само на компютър; на телефона остава снимката. Качвайте само видео, за което имаме права.'),
+    videos.length ? h('ul', { class: 'h-imgs' }, videos.map(([a, u]) => h('li', null, h('video', { src: mediaSrc(u), muted: '', preload: 'metadata' }), h('span', null, `${AREA_NAMES[a] || a} – видео`),
+      h('button', { class: 'small-btn', onclick: () => act('api/area-video', { area: a, url: '' }, 'Видеото е махнато') }, 'Махни')))) : null,
     custom.length ? h('ul', { class: 'h-imgs' }, custom.map(([a, u]) => h('li', null, h('img', { src: mediaSrc(u), alt: '' }), h('span', null, AREA_NAMES[a] || a),
       h('button', { class: 'small-btn', onclick: () => act('api/area-image', { area: a, url: '' }, 'Махната') }, 'Махни')))) : null);
 

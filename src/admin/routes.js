@@ -21,7 +21,7 @@
 const fs = require('fs');
 const path = require('path');
 const { HttpError, sendJson, readJson, readRaw, clientIp, isHttps, parseCookies } = require('../api/http');
-const { MAX_BYTES: MEDIA_MAX, isMediaUrl } = require('../media');
+const { MAX_BYTES: MEDIA_MAX, VIDEO_MAX, isMediaUrl, isVideoUrl } = require('../media');
 const { Sessions, LoginGuard, ROLES } = require('../auth');
 const { NEXT, STATUSES } = require('../bookings/store');
 const { toLatin } = require('./translit');
@@ -80,6 +80,8 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     ['POST', /^\/admin\/api\/area-image$/, areaImageSet],
     ['POST', /^\/admin\/api\/cover$/, coverSet],
     ['POST', /^\/admin\/api\/media$/, mediaUpload, { raw: true }],
+    ['POST', /^\/admin\/api\/media-video$/, videoUpload, { raw: 'video' }],
+    ['POST', /^\/admin\/api\/area-video$/, areaVideoSet],
     ['GET', /^\/admin\/api\/hotel-photos\/(H\d+)$/, hotelPhotos],
     ['GET', /^\/admin\/api\/hot$/, hotStatus],
     ['POST', /^\/admin\/api\/hot\/(run|on|off)$/, hotAction],
@@ -126,7 +128,7 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
         const role = me ? me.role : null;
         if (!user && !opt.public) throw new HttpError(401, 'Влезте отново');
         if (opt.admin && role !== 'admin') throw new HttpError(403, 'Само за администратор');
-        const body = method !== 'POST' ? undefined : opt.raw ? await readRaw(req, MEDIA_MAX + 1024, /^image\//) : await readJson(req);
+        const body = method !== 'POST' ? undefined : opt.raw === 'video' ? await readRaw(req, VIDEO_MAX + 1024, /^video\/mp4$/) : opt.raw ? await readRaw(req, MEDIA_MAX + 1024, /^image\//) : await readJson(req);
         const out = await fn({ req, res, url, query: Object.fromEntries(url.searchParams), match: m, body, user, role, token });
         sendJson(res, 200, out);
         return;
@@ -475,6 +477,7 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
       contacts: settings.contacts,
       offices: settings.offices,
       areaImages: settings.data.areaImages || {},
+      areaVideos: settings.data.areaVideos || {},
       cover: (() => {
         const h = settings.coverHotel && catalog.get(settings.coverHotel);
         return { hotelId: settings.coverHotel, image: settings.coverImage, name: h ? h.name : '', area: h ? h.area : '', thumb: h ? thumbOf(h.id) : null };
@@ -542,6 +545,23 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     const r = bad(() => media.save(body));
     log.info(`[admin] ${user}: качена снимка ${r.url} ${r.width}×${r.height}, ${Math.round(r.bytes / 1024)} KB`);
     return r;
+  }
+
+  function videoUpload({ body, user }) {
+    if (!media) throw new HttpError(404, 'Качването не е включено');
+    const r = bad(() => media.saveVideo(body));
+    log.info(`[admin] ${user}: качено видео ${r.url}, ${Math.round(r.bytes / 1024 / 1024)} MB`);
+    return r;
+  }
+
+  function areaVideoSet({ body, user }) {
+    needSettings();
+    const area = String((body && body.area) || '').toUpperCase();
+    const url = String((body && body.url) || '');
+    if (url && !(isVideoUrl(url) && media && media.has(url))) throw new HttpError(400, 'Първо качете видеото');
+    bad(() => settings.setAreaVideo(area, url));
+    log.info(`[admin] ${user}: видео на курорт ${area}${url ? ` (${url})` : ' – махнато'}`);
+    return homeSettings();
   }
 
   function areaImageSet({ body, user }) {
