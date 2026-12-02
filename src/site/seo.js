@@ -223,7 +223,8 @@ function createSeo({ catalog, content = null, geo = null, legal = null, searchab
       title: `${x.title} | Tours Club`,
       description: x.description,
       canonical: abs(`${slug}/`),
-      seo: `<section id="seo" class="seo-area legal-page"><div class="sec-head"><h1>${esc(x.title)}</h1></div><div class="legal legal-${slug}">${x.html}</div></section>`,
+      // „Контакти“ има собствено тъмно начало със заглавието (src/site/legal.js) – като първия екран на началната страница
+      seo: `<section id="seo" class="seo-area legal-page">${x.hero ? '' : `<div class="sec-head"><h1>${esc(x.title)}</h1></div>`}<div class="legal legal-${slug}">${x.html}</div></section>`,
       body: { 'data-page': 'info' },
     });
   }
