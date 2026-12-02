@@ -92,6 +92,14 @@ test('страница на курорт: заглавие, текст, всич
   const hrefs = [...r.text.matchAll(/class="seo-hotel" href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepStrictEqual(hrefs, ['hotel/sea-palace-b-h1/', 'hotel/garden-hotel-h2/', 'hotel/empty-hotel-h3/'], 'със снимки първо, после по звезди');
   assert.ok(r.text.includes('SEA PALACE &lt;b&gt;'), 'името е екранирано');
+  // данните за филтрите вляво (site.js → initAreaFilters)
+  const li = [...r.text.matchAll(/<li([^>]*)><a class="seo-hotel"/g)].map((m) => m[1]);
+  assert.match(li[0], /data-stars="5"/);
+  assert.match(li[0], / data-am="[^"]*\bslides\b[^"]*"/);
+  assert.match(li[0], /data-rating="4\.7"/);
+  assert.match(li[0], /data-boards=""/, 'изхранването не е известно (няма Summer Tour, няма в описанието)');
+  assert.ok(!/data-am|data-rating/.test(li[2]), 'празният хотел – само звездите');
+  assert.ok(r.text.includes('<aside id="area-filters" class="side" aria-label="Филтри"></aside>') && r.text.includes('id="area-bar"'));
   const list = ld(r.text).find((x) => x['@type'] === 'ItemList');
   assert.strictEqual(list.itemListElement.length, 3);
   assert.strictEqual((await get('/kurort/side')).headers.get('location'), 'side/', 'без / накрая – пренасочване');

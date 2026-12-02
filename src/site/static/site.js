@@ -559,7 +559,7 @@ function setBusy(on) {
   } else {
     go.removeAttribute('aria-busy');
     go.style.width = '';
-    fill(go, h('span', { class: 'go-txt' }, 'Търси хотели'));
+    fill(go, h('span', { class: 'go-txt' }, 'Търси'));
   }
 }
 
@@ -787,29 +787,33 @@ function renderSortbar(list) {
   fill($('sortbar'),
     h('div', { class: 'sb-count', 'aria-live': 'polite' }, list.length === total ? plural(total, 'хотел', 'хотела') : `${list.length} от ${plural(total, 'хотел', 'хотела')}`),
     h('div', { class: 'sb-actions' },
-      h('button', { type: 'button', class: 'sb-btn only-narrow', 'aria-controls': 'filters', 'aria-expanded': String(document.body.classList.contains('side-open')), onclick: openSide }, 'Филтри', n ? h('span', { class: 'sb-n' }, n) : null),
+      h('button', { type: 'button', class: 'sb-btn only-narrow', 'aria-controls': 'filters', 'aria-expanded': String(document.body.classList.contains('side-open')), onclick: () => openSide('filters') }, 'Филтри', n ? h('span', { class: 'sb-n' }, n) : null),
       TCMap.enabled && list.some(hasGeo) ? h('button', { type: 'button', class: 'sb-btn only-narrow', onclick: () => openMap() }, 'Карта') : null,
       h('label', { class: 'sb-sort' }, h('span', null, 'Подреди по'),
         h('select', { onchange: (e) => { S.sort = e.target.value; S.shown = 20; renderAll(); } }, SORTS.map(([v, l]) => h('option', { value: v, selected: S.sort === v }, l))))));
 }
 
 // на телефона панелът с филтрите е отделен екран
-function openSide() {
+// (същият панел и за страницата на курорта – id 'area-filters')
+function openSide(id = 'filters') {
+  const box = $(typeof id === 'string' ? id : 'filters');
   S.sideOpener = document.activeElement;
-  $('filters').classList.add('open');
+  S.sideId = box.id;
+  box.classList.add('open');
   document.body.classList.add('side-open');
-  document.querySelectorAll('.sb-btn[aria-controls="filters"]').forEach((b) => b.setAttribute('aria-expanded', 'true'));
-  const first = $('filters').querySelector('input, button');
+  document.querySelectorAll(`.sb-btn[aria-controls="${box.id}"]`).forEach((b) => b.setAttribute('aria-expanded', 'true'));
+  const first = box.querySelector('input, button');
   if (first) first.focus({ preventScroll: true });
 }
 function closeSide() {
   const was = document.body.classList.contains('side-open');
-  $('filters').classList.remove('open');
+  const id = S.sideId || 'filters';
+  document.querySelectorAll('.side.open').forEach((x) => x.classList.remove('open'));
   document.body.classList.remove('side-open');
-  document.querySelectorAll('.sb-btn[aria-controls="filters"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  document.querySelectorAll(`.sb-btn[aria-controls="${id}"]`).forEach((b) => b.setAttribute('aria-expanded', 'false'));
   if (!was) return;
   // обратно на бутона „Филтри“ (ако списъкът е прерисуван – на новия)
-  const back = S.sideOpener && S.sideOpener.isConnected ? S.sideOpener : document.querySelector('.sb-btn[aria-controls="filters"]');
+  const back = S.sideOpener && S.sideOpener.isConnected ? S.sideOpener : document.querySelector(`.sb-btn[aria-controls="${id}"]`);
   S.sideOpener = null;
   if (back && back.offsetParent) back.focus({ preventScroll: true });
 }
@@ -818,7 +822,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') return closeSide();
   if (e.key !== 'Tab') return;
   // панелът е на целия екран – Tab не излиза от него
-  const f = [...$('filters').querySelectorAll('button, input, select, a[href]')].filter((x) => !x.disabled && x.offsetParent);
+  const f = [...(document.querySelector('.side.open') || $('filters')).querySelectorAll('button, input, select, a[href]')].filter((x) => !x.disabled && x.offsetParent);
   if (!f.length) return;
   const i = f.indexOf(document.activeElement);
   if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
@@ -2007,6 +2011,136 @@ function fitCover() {
   first.classList.toggle('ext', ext > 0);
 }
 
+// ---------- страницата на курорта (/kurort/…): филтри вляво и подредба на списъка ----------
+// Списъкът е от сървъра (src/site/seo.js) с data-stars, data-boards, data-am, data-rating – тук само се скрива и подрежда.
+// Изборът се пази в адреса след # (връщане „Назад“ от хотела, споделяне).
+const AREA_BOARDS = [['UAI', 'Ultra All Inclusive'], ['AI', 'All Inclusive'], ['FB', 'Full Board'], ['HB', 'Half Board'], ['BB', 'Закуска'], ['RO', 'Само нощувка']];
+const AREA_SORTS = [['pop', 'Препоръчани'], ['stars', 'Звезди'], ['rating', 'Оценка на гостите'], ['name', 'Име (А–Я)']];
+function initAreaFilters() {
+  const box = $('area-filters');
+  const ul = document.querySelector('#seo .seo-list');
+  if (!box || !ul) return;
+  const items = [...ul.children].map((li, i) => {
+    const d = li.dataset;
+    const words = (v) => String(v || '').split(' ').filter(Boolean);
+    return { li, i, stars: Number(d.stars) || 0, boards: words(d.boards), am: words(d.am), rating: Number(d.rating) || 0, name: (li.querySelector('strong') || li).textContent.toLowerCase() };
+  });
+  if (items.length < 2) return;
+  const A = { q: '', stars: new Set(), boards: new Set(), amen: new Set(), rating: 0, sort: 'pop', more: false };
+  // от адреса: #stars=5,4&board=AI&am=slides,sea&r=4&q=…&sort=stars
+  const hp = new URLSearchParams(location.hash.slice(1));
+  const list = (k) => (hp.get(k) || '').split(',').filter(Boolean);
+  list('stars').forEach((v) => A.stars.add(Number(v)));
+  list('board').forEach((v) => A.boards.add(v));
+  list('am').forEach((v) => A.amen.add(v));
+  A.rating = Number(hp.get('r')) || 0;
+  A.q = hp.get('q') || '';
+  if (AREA_SORTS.some(([v]) => v === hp.get('sort'))) A.sort = hp.get('sort');
+
+  const match = (x, skip) => (skip === 'q' || !A.q || x.name.includes(A.q.trim().toLowerCase()))
+    && (skip === 'stars' || !A.stars.size || A.stars.has(x.stars))
+    && (skip === 'boards' || !A.boards.size || x.boards.some((b) => A.boards.has(b)))
+    && (skip === 'amen' || [...A.amen].every((k) => x.am.includes(k)))
+    && (skip === 'rating' || !A.rating || x.rating >= A.rating);
+  const active = () => A.stars.size + A.boards.size + A.amen.size + (A.rating ? 1 : 0) + (A.q.trim() ? 1 : 0);
+  const saveHash = () => {
+    const p = new URLSearchParams();
+    if (A.stars.size) p.set('stars', [...A.stars].join(','));
+    if (A.boards.size) p.set('board', [...A.boards].join(','));
+    if (A.amen.size) p.set('am', [...A.amen].join(','));
+    if (A.rating) p.set('r', A.rating);
+    if (A.q.trim()) p.set('q', A.q.trim());
+    if (A.sort !== 'pop') p.set('sort', A.sort);
+    const h2 = p.toString();
+    history.replaceState(history.state, '', `${location.pathname}${location.search}${h2 ? `#${h2}` : ''}`);
+  };
+  const sorters = {
+    pop: (a, b) => a.i - b.i,
+    stars: (a, b) => b.stars - a.stars || b.rating - a.rating || a.i - b.i,
+    rating: (a, b) => b.rating - a.rating || b.stars - a.stars || a.i - b.i,
+    name: (a, b) => a.name.localeCompare(b.name, 'bg'),
+  };
+  const toggle = (set, v) => (set.has(v) ? set.delete(v) : set.add(v));
+  const change = (fn) => () => { fn(); render(); };
+
+  function render() {
+    // фокусът в панела остава след прерисуването (търсенето по име)
+    const act = document.activeElement;
+    const fk = act && box.contains(act) && act.dataset ? act.dataset.k : null;
+    const caret = fk === 'q' ? act.selectionStart : null;
+    const shown = items.filter((x) => match(x));
+    // списъкът
+    const order = items.slice().sort(sorters[A.sort]);
+    for (const x of order) {
+      x.li.hidden = !shown.includes(x);
+      ul.append(x.li);
+    }
+    $('area-empty').hidden = shown.length > 0;
+    // лентата отгоре
+    const n = active();
+    fill($('area-bar'),
+      h('div', { class: 'sb-count', 'aria-live': 'polite' }, shown.length === items.length ? plural(items.length, 'хотел', 'хотела') : `${shown.length} от ${plural(items.length, 'хотел', 'хотела')}`),
+      h('div', { class: 'sb-actions' },
+        h('button', { type: 'button', class: 'sb-btn only-narrow', 'aria-controls': 'area-filters', 'aria-expanded': String(box.classList.contains('open')), onclick: () => openSide('area-filters') }, 'Филтри', n ? h('span', { class: 'sb-n' }, n) : null),
+        h('label', { class: 'sb-sort' }, h('span', null, 'Подреди по'),
+          h('select', { onchange: (e) => { A.sort = e.target.value; render(); } }, AREA_SORTS.map(([v, l]) => h('option', { value: v, selected: A.sort === v }, l))))));
+    // панелът
+    const sect = (title, ...kids) => h('section', { class: 'f-sec' }, h('h3', null, title), ...kids);
+    const check = (k, checked, label, cnt, onchange) => h('label', { class: `f-check${cnt === 0 && !checked ? ' zero' : ''}` },
+      h('input', { type: 'checkbox', checked, 'data-k': k, onchange }), h('span', null, label), h('span', { class: 'n' }, cnt));
+    const parts = [];
+    parts.push(sect('Търсене по име', h('input', { type: 'search', class: 'f-name', placeholder: 'Име на хотела', value: A.q, 'data-k': 'q', 'aria-label': 'Търсене по име на хотела', oninput: (e) => { A.q = e.target.value; render(); } })));
+    const sl = items.filter((x) => match(x, 'stars'));
+    const starVals = [5, 4, 3, 2, 1].filter((v) => A.stars.has(v) || items.some((x) => x.stars === v));
+    if (starVals.length > 1 || A.stars.size) {
+      parts.push(sect('Звезди', h('div', { class: 'f-stars' }, starVals.map((v) => h('button', {
+        type: 'button', class: `f-star${A.stars.has(v) ? ' on' : ''}`, 'aria-pressed': String(A.stars.has(v)), 'data-k': `s${v}`, 'aria-label': `${v} звезди`,
+        onclick: change(() => toggle(A.stars, v)),
+      }, `${v} ★`, h('small', null, sl.filter((x) => x.stars === v).length))))));
+    }
+    const bl = items.filter((x) => match(x, 'boards'));
+    const boards = AREA_BOARDS.filter(([v]) => A.boards.has(v) || items.some((x) => x.boards.includes(v)));
+    if (boards.length) {
+      const unknown = bl.filter((x) => !x.boards.length).length;
+      parts.push(sect('Изхранване', boards.map(([v, l]) => check(`b-${v}`, A.boards.has(v), l, bl.filter((x) => x.boards.includes(v)).length, change(() => toggle(A.boards, v)))),
+        unknown && A.boards.size ? h('p', { class: 'f-hint' }, `За ${plural(unknown, 'хотел', 'хотела')} изхранването се вижда при търсене с дати.`) : null));
+    }
+    const rl = items.filter((x) => match(x, 'rating'));
+    if (items.some((x) => x.rating)) {
+      parts.push(sect('Оценка на гостите', h('div', { role: 'radiogroup', 'aria-label': 'Оценка на гостите' }, RATINGS.map(([v, l]) => h('label', { class: 'f-check' },
+        h('input', { type: 'radio', name: 'a-rating', checked: A.rating === v, 'data-k': `r${v}`, onchange: change(() => (A.rating = v)) }),
+        h('span', null, l), h('span', { class: 'n' }, v ? rl.filter((x) => x.rating >= v).length : rl.length))))));
+    }
+    const al = items.filter((x) => match(x, 'amen'));
+    const amen = new Map();
+    for (const x of items) for (const k of x.am) if (AMEN_LABEL[k] && !amen.has(k)) amen.set(k, 0);
+    for (const x of al) for (const k of x.am) if (amen.has(k)) amen.set(k, amen.get(k) + 1);
+    if (amen.size) {
+      const order2 = [...amen].sort((a, b) => b[1] - a[1] || AMEN_LABEL[a[0]].localeCompare(AMEN_LABEL[b[0]]));
+      const all = A.more || order2.length <= 8;
+      const vis = all ? order2 : order2.slice(0, 8).concat(order2.slice(8).filter(([k]) => A.amen.has(k)));
+      parts.push(sect('Удобства', vis.map(([k, cnt]) => check(`a-${k}`, A.amen.has(k), AMEN_LABEL[k], cnt, change(() => toggle(A.amen, k)))),
+        order2.length > 8 ? h('button', { type: 'button', class: 'link f-more', 'data-k': 'amore', onclick: change(() => (A.more = !A.more)) }, A.more ? 'По-малко' : `Още ${order2.length - 8}`) : null));
+    }
+    fill(box,
+      h('div', { class: 'f-head' }, h('h2', null, 'Филтри'),
+        n ? h('button', { type: 'button', class: 'link', 'data-k': 'clear', onclick: change(() => Object.assign(A, { q: '', stars: new Set(), boards: new Set(), amen: new Set(), rating: 0 })) }, 'Изчисти') : null,
+        h('button', { type: 'button', class: 'f-close only-narrow', 'aria-label': 'Затвори филтрите', onclick: closeSide }, '×')),
+      ...parts,
+      h('div', { class: 'f-done only-narrow' }, h('button', { type: 'button', class: 'primary', onclick: () => { closeSide(); window.scrollTo({ top: $('area-bar').getBoundingClientRect().top + window.scrollY - 10 }); } }, `Покажи ${plural(shown.length, 'хотел', 'хотела')}`)));
+    if (fk) {
+      const e = box.querySelector(`[data-k="${CSS.escape(fk)}"]`);
+      if (e) {
+        e.focus({ preventScroll: true });
+        if (caret != null && e.setSelectionRange) e.setSelectionRange(caret, caret);
+      }
+    }
+    saveHash();
+  }
+  render();
+  box.closest('.area-layout').classList.add('on'); // колоната с филтрите – чак сега (без JavaScript – само списъкът)
+}
+
 // ---------- старт ----------
 (async () => {
   setMode();
@@ -2025,4 +2159,5 @@ function fitCover() {
   if (!S.areas.length) fill($('status'), h('p', { class: 'note' }, 'Търсенето временно не работи. Моля, опитайте по-късно.'));
   loadUrl();
   loadHome();
+  if (PAGE.page === 'area') initAreaFilters();
 })();
