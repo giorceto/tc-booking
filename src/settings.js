@@ -8,7 +8,7 @@
 //   contacts    – контактите в долната част на сайта: { phone, viber, whatsapp, email, address, hours, license }
 //                 и фирмените данни: { company, eik, seat, emergency, bank } –
 //                 в долната част на сайта. Докато не са записани от админа – LEGAL_DEFAULTS (от tours-club.com)
-//   offices     – офисите в долната част на сайта: [{ name, city, address, phones, email, hours }]; без запис – OFFICE_DEFAULTS
+//   offices     – офисите в долната част на сайта и на „Контакти“: [{ name, city, address, phones, email, hours, geo }]; без запис – OFFICE_DEFAULTS
 //   banner      – лентата под търсачката: { text, code, active }
 //   areaImages  – снимка на курорт на началната страница: { SIDE: 'https://www.tours-club.com/…' }
 //   hotEnabled  – „Горещи цени“ на началната страница (по подразбиране да)
@@ -37,13 +37,22 @@ const LEGAL_DEFAULTS = {
   bank: 'Първа инвестиционна банка АД · IBAN BG16FINV91501004042182 · BIC FINVBGSF',
 };
 const OFFICE_DEFAULTS = [
-  { name: 'Централен офис – София', city: 'София', address: 'ул. „Странджа“ № 97 (ъгъла с бул. „Сливница“ № 187), 1233 София', phones: '02 931 30 72, 0888 35 30 55', email: 'office@tours-club.com', hours: 'Пн–Пт 9:00–18:00, Сб 10:00–14:00' },
-  { name: 'Офис Пловдив', city: 'Пловдив', address: 'ул. „Капитан Райчо“ № 56, ТЦ „Гранд“, ет. 1, офис 63 и ет. 3, офис 50', phones: '032 660 274, 032 331 044, 0886 06 87 78, 0886 66 88 88', email: 'plovdiv@tours-club.com', hours: 'Пн–Пт 10:00–18:00, Сб 10:00–14:00' },
-  { name: 'Офис Варна', city: 'Варна', address: 'бул. „Христо Ботев“ № 8', phones: '052 801 785, 0885 35 30 35', email: 'varna@tours-club.com', hours: 'Пн–Пт 9:00–18:00' },
-  { name: 'Офис Враца', city: 'Враца', address: 'ул. „Никола Войводов“ № 1, 3000 Враца', phones: '0885 06 55 42', email: 'vratsa@tours-club.com', hours: 'Пн–Пт 9:00–17:00, Сб 9:00–13:00' },
-  { name: 'Офис Бургас', city: 'Бургас', address: 'ул. „Конт Антрованти“ № 2 (под високата сграда на НАП)', phones: '056 99 21 52, 0876 830 814, 0877 830 814', email: 'burgas@tours-club.com', hours: 'Пн–Пт 10:00–17:00' },
+  { name: 'Централен офис – София', city: 'София', address: 'ул. „Странджа“ № 97 (ъгъла с бул. „Сливница“ № 187), 1233 София', phones: '02 931 30 72, 0888 35 30 55', email: 'office@tours-club.com', hours: 'Пн–Пт 9:00–18:00, Сб 10:00–14:00', geo: '42.70603, 23.31408' },
+  { name: 'Офис Пловдив', city: 'Пловдив', address: 'ул. „Капитан Райчо“ № 56, ТЦ „Гранд“, ет. 1, офис 63 и ет. 3, офис 50', phones: '032 660 274, 032 331 044, 0886 06 87 78, 0886 66 88 88', email: 'plovdiv@tours-club.com', hours: 'Пн–Пт 10:00–18:00, Сб 10:00–14:00', geo: '42.14182, 24.75592' },
+  { name: 'Офис Варна', city: 'Варна', address: 'бул. „Христо Ботев“ № 8', phones: '052 801 785, 0885 35 30 35', email: 'varna@tours-club.com', hours: 'Пн–Пт 9:00–18:00', geo: '43.20441, 27.90455' },
+  { name: 'Офис Враца', city: 'Враца', address: 'ул. „Никола Войводов“ № 1, 3000 Враца', phones: '0885 06 55 42', email: 'vratsa@tours-club.com', hours: 'Пн–Пт 9:00–17:00, Сб 9:00–13:00', geo: '43.20458, 23.55002' },
+  { name: 'Офис Бургас', city: 'Бургас', address: 'ул. „Конт Андрованти“ № 2 (под високата сграда на НАП)', phones: '056 99 21 52, 0876 830 814, 0877 830 814', email: 'burgas@tours-club.com', hours: 'Пн–Пт 10:00–17:00', geo: '42.49258, 27.47197' },
 ];
-const OFFICE_FIELDS = { name: 60, city: 40, address: 200, phones: 120, email: 100, hours: 120 };
+const OFFICE_FIELDS = { name: 60, city: 40, address: 200, phones: 120, email: 100, hours: 120, geo: 40 };
+// координатите за картата на „Контакти“: „42.70603, 23.31408“ (ширина, дължина – от Google Maps или OpenStreetMap)
+const GEO_RE = /^(-?\d{1,2}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)$/;
+function parseGeo(s) {
+  const m = GEO_RE.exec(String(s || '').trim());
+  if (!m) return null;
+  const lat = Number(m[1]);
+  const lon = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+}
 const MAX_OFFICES = 10;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -203,8 +212,14 @@ class Settings {
     return out;
   }
 
+  // записаните преди полето „geo“ – координатите от OFFICE_DEFAULTS, ако е същият офис (същият град и имейл)
   get offices() {
-    return Array.isArray(this.data.offices) ? this.data.offices : OFFICE_DEFAULTS;
+    if (!Array.isArray(this.data.offices)) return OFFICE_DEFAULTS;
+    return this.data.offices.map((o) => {
+      if (o.geo || !o.email) return o;
+      const d = OFFICE_DEFAULTS.find((x) => x.email === o.email && x.city === o.city);
+      return d ? { ...o, geo: d.geo } : o;
+    });
   }
 
   // Целият списък наведнъж (редът е като на сайта); празен ред се пропуска
@@ -217,6 +232,7 @@ class Settings {
       if (!x.name) throw new Error('Всеки офис трябва да има име');
       if (x.email && !EMAIL_RE.test(x.email)) throw new Error(`${x.name}: невалиден имейл`);
       for (const p of x.phones ? x.phones.split(',') : []) if (!PHONE_RE.test(p.trim())) throw new Error(`${x.name}: телефоните – цифри, разделени със запетая`);
+      if (x.geo && !parseGeo(x.geo)) throw new Error(`${x.name}: координатите – две числа със запетая, напр. 42.70603, 23.31408`);
       out.push(x);
     }
     if (out.length > MAX_OFFICES) throw new Error(`Най-много ${MAX_OFFICES} офиса`);
@@ -378,4 +394,4 @@ class Settings {
   }
 }
 
-module.exports = { Settings, MAX_POPULAR, LEGAL_DEFAULTS, OFFICE_DEFAULTS };
+module.exports = { Settings, MAX_POPULAR, LEGAL_DEFAULTS, OFFICE_DEFAULTS, parseGeo };

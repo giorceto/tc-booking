@@ -223,7 +223,7 @@ function createSeo({ catalog, content = null, geo = null, legal = null, searchab
       title: `${x.title} | Tours Club`,
       description: x.description,
       canonical: abs(`${slug}/`),
-      seo: `<section id="seo" class="seo-area legal-page"><div class="sec-head"><h1>${esc(x.title)}</h1></div><div class="legal">${x.html}</div></section>`,
+      seo: `<section id="seo" class="seo-area legal-page"><div class="sec-head"><h1>${esc(x.title)}</h1></div><div class="legal legal-${slug}">${x.html}</div></section>`,
       body: { 'data-page': 'info' },
     });
   }

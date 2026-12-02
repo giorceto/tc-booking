@@ -2011,6 +2011,44 @@ function fitCover() {
   first.classList.toggle('ext', ext > 0);
 }
 
+// ---------- „Контакти“: картата на офисите (src/site/legal.js дава data-lat/data-lon на всеки офис) ----------
+// Без плочки (TCMap.enabled) картата и бутоните „Покажи на картата“ остават скрити – връзките към Google Maps работят и така.
+function initOfficeMap() {
+  const el = $('office-map');
+  if (!el || !TCMap.enabled) return;
+  const cards = [...document.querySelectorAll('.office[data-lat]')];
+  const pts = cards.map((c) => ({ id: c.id, lat: Number(c.dataset.lat), lon: Number(c.dataset.lon), label: c.dataset.city, title: c.querySelector('h3').textContent }));
+  if (!pts.length) return;
+  el.hidden = false;
+  const mark = (id) => cards.forEach((c) => c.classList.toggle('on', c.id === id));
+  const map = TCMap.create(el, {
+    points: pts,
+    mode: 'embed',
+    maxFit: 15,
+    onPick(id) {
+      mark(id);
+      const c = $(id);
+      const r = c.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight) c.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+    },
+  });
+  for (const b of document.querySelectorAll('.ct-show')) {
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      const p = pts.find((x) => x.id === b.dataset.office);
+      if (!p) return;
+      map.select(p.id);
+      map.center(p.lat, p.lon, 16);
+      mark(p.id);
+      const r = el.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    });
+  }
+  const all = h('button', { type: 'button', class: 'ct-all' }, 'Всички офиси');
+  all.addEventListener('click', () => { map.select(null); map.fit(); mark(null); });
+  el.after(h('div', { class: 'ct-map-bar' }, h('span', { class: 'muted' }, 'Натиснете града на картата, за да видите офиса.'), all));
+}
+
 // ---------- страницата на курорта (/kurort/…): филтри вляво и подредба на списъка ----------
 // Списъкът е от сървъра (src/site/seo.js) с data-stars, data-boards, data-am, data-rating – тук само се скрива и подрежда.
 // Изборът се пази в адреса след # (връщане „Назад“ от хотела, споделяне).
@@ -2160,4 +2198,5 @@ function initAreaFilters() {
   loadUrl();
   loadHome();
   if (PAGE.page === 'area') initAreaFilters();
+  if (PAGE.page === 'info') initOfficeMap();
 })();

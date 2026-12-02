@@ -186,7 +186,7 @@ test('контакти, общи условия, поверителност, б�
   assert.ok(k.text.includes('<body data-page="info"'));
   assert.ok(k.text.includes('<base href="../">'));
   assert.ok(k.text.includes('<link rel="canonical" href="https://hoteli-turcia.com/kontakti/">'));
-  for (const x of ['Офис Пловдив', 'href="tel:+359888353055"', 'mailto:varna@tours-club.com', 'ЕИК', '130866294', 'IBAN BG16FINV91501004042182', 'google.com/maps/search']) assert.ok(k.text.includes(x), x);
+  for (const x of ['Офис Пловдив', 'href="tel:+359888353055"', 'mailto:varna@tours-club.com', 'ЕИК', '130866294', 'IBAN BG16FINV91501004042182', 'google.com/maps/dir/?api=1&amp;destination=42.70603%2C23.31408', 'id="office-map"', 'data-lat="43.20441"', 'Конт Андрованти']) assert.ok(k.text.includes(x), x);
 
   const u = (await get('/obshti-usloviya/')).text;
   assert.ok(u.includes('<h1>Общи условия</h1>') && u.includes('<h3>1. Записване</h3>'));
