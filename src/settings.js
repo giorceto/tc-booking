@@ -11,13 +11,14 @@
 //   offices     – офисите в долната част на сайта и на „Контакти“: [{ name, city, address, phones, email, hours, geo }]; без запис – OFFICE_DEFAULTS
 //   banner      – лентата под търсачката: { text, code, active }
 //   areaImages  – снимка на курорт на началната страница: { SIDE: 'https://www.tours-club.com/…' }
+//   areaVideos  – видео горе на страницата на курорта (само на компютър): { KEMER: 'media/….mp4' }
 //   hotEnabled  – „Горещи цени“ на началната страница (по подразбиране да)
 //   coverHotel  – хотелът със снимката на първия екран (H-номер; по подразбиране Letoonia Club & Hotel, Фетие)
 //   hotDates    – датите за „Горещи цени“ от админа: [{ id, date, nights, adults, label, hotels: [H…] }]; празно – автоматично
 const fs = require('fs');
 const path = require('path');
 const { promoValid, normCode } = require('./promo');
-const { isMediaUrl } = require('./media');
+const { isMediaUrl, isVideoUrl } = require('./media');
 
 const DEFAULTS = { hiddenAreas: ['ISTANBUL'], markupPct: 13, promoCodes: [], popularHotels: [], promotions: [], contacts: {}, banner: { text: '', code: '', active: false }, areaImages: {}, hotEnabled: true, hotDates: [], coverHotel: 'H545' };
 const MAX_POPULAR = 12;
@@ -287,6 +288,22 @@ class Settings {
     this.data.areaImages = { ...(this.data.areaImages || {}) };
     if (u) this.data.areaImages[a] = u;
     else delete this.data.areaImages[a];
+    this.save();
+  }
+
+  areaVideo(area) {
+    return (this.data.areaVideos || {})[String(area || '').toUpperCase()] || '';
+  }
+
+  // само качено тук (media/….mp4) – не от чужди сайтове
+  setAreaVideo(area, url) {
+    const a = String(area || '').trim().toUpperCase();
+    const u = String(url || '').trim();
+    if (!a) throw new Error('Няма курорт');
+    if (u && !isVideoUrl(u)) throw new Error('Първо качете видеото (MP4)');
+    this.data.areaVideos = { ...(this.data.areaVideos || {}) };
+    if (u) this.data.areaVideos[a] = u;
+    else delete this.data.areaVideos[a];
     this.save();
   }
 

@@ -57,7 +57,7 @@ const originOf = (u) => {
   }
 };
 const siteHeaders = (siteUrl, mapTiles = '') => ({
-  'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:${[siteUrl, mapTiles].map(originOf).filter(Boolean).map((o) => ` ${o}`).join('')}; base-uri 'self'; form-action 'none'; frame-ancestors 'self'`, // <base> на страниците за Google (src/site/seo.js)
+  'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; media-src 'self'; img-src 'self' data:${[siteUrl, mapTiles].map(originOf).filter(Boolean).map((o) => ` ${o}`).join('')}; base-uri 'self'; form-action 'none'; frame-ancestors 'self'`, // <base> на страниците за Google (src/site/seo.js)
   'Referrer-Policy': 'strict-origin-when-cross-origin',
 });
 
@@ -115,7 +115,7 @@ function createApp({ engine, catalog, bookings, admin, content, settings, media 
   const publicHotel = (h) => ({ hotelId: h.id, name: h.name, area: h.area, stars: h.stars || null, url: hotelPath(h) });
   // страниците за Google (src/site/seo.js); при промяна в настройките (скрит курорт…) – наново
   const boardsOf = createBoards({ hotelsOf: (op) => engine.supplierHotels(op), trusted: (l) => engine.trusted(l) });
-  const seo = createSeo({ catalog, content, geo, legal: createLegal({ settings, siteUrl, mapTiles }), searchable, template: SITE['/'].body.toString(), publicUrl, index: seoIndex, heroImage: SITE_HERO, boardsOf });
+  const seo = createSeo({ catalog, content, geo, legal: createLegal({ settings, siteUrl, mapTiles }), searchable, template: SITE['/'].body.toString(), publicUrl, index: seoIndex, heroImage: SITE_HERO, boardsOf, areaVideo: (a) => (settings && settings.areaVideo ? settings.areaVideo(a) : ''), areaImage: (a) => (settings && settings.areaImage ? settings.areaImage(a) : '') });
   let seoVer = null;
   const SEO_PATH = /^\/(?:$|sitemap\.xml$|robots\.txt$|kurort\/|hotel\/|(?:kontakti|obshti-usloviya|poveritelnost|biskvitki)\/?$)/;
 
@@ -159,10 +159,27 @@ function createApp({ engine, catalog, bookings, admin, content, settings, media 
     // снимките, качени от админа (оригинали от хотелите) – src/media.js
     const mm = media && (req.method === 'GET' || req.method === 'HEAD') && url.pathname.match(/^\/media\/([^/]+)$/);
     if (mm) {
-      const f = media.get(mm[1]);
+      const f = media.stat(mm[1]);
       if (f) {
-        res.writeHead(200, { 'Content-Type': f.type, 'Content-Length': f.body.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
-        res.end(req.method === 'HEAD' ? undefined : f.body);
+        // видеото – на части (Range): иначе Safari не го пуска, а браузърът не тегли целия файл наведнъж
+        const head = { 'Content-Type': f.type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' };
+        const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+        let start = 0;
+        let end = f.size - 1;
+        if (rg && (rg[1] || rg[2])) {
+          if (rg[1]) {
+            start = Number(rg[1]);
+            if (rg[2]) end = Math.min(Number(rg[2]), f.size - 1);
+          } else start = Math.max(0, f.size - Number(rg[2]));
+          if (start > end || start >= f.size) {
+            res.writeHead(416, { 'Content-Range': `bytes */${f.size}` });
+            res.end();
+            return;
+          }
+          res.writeHead(206, { ...head, 'Content-Range': `bytes ${start}-${end}/${f.size}`, 'Content-Length': end - start + 1 });
+        } else res.writeHead(200, { ...head, 'Content-Length': f.size });
+        if (req.method === 'HEAD') res.end();
+        else fs.createReadStream(f.path, { start, end }).on('error', () => res.destroy()).pipe(res);
         return;
       }
     }

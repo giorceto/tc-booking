@@ -45,7 +45,8 @@ function snippet(text, max = 155) {
  * @param searchable  (h) => може ли хотелът да се търси (курортът не е скрит, има активен оператор)
  */
 // boardsOf(h, текст на описанието) -> ['UAI', 'AI', …] – изхранванията за филтъра на курорта (src/content/boards.js)
-function createSeo({ catalog, content = null, geo = null, legal = null, searchable, template, publicUrl = '', index = false, heroImage = '', boardsOf = () => [], cacheMs = 10 * 60000 }) {
+// areaVideo(area) – видеото горе на страницата на курорта (админ → Снимки на курортите), areaImage(area) – снимката му
+function createSeo({ catalog, content = null, geo = null, legal = null, searchable, template, publicUrl = '', index = false, heroImage = '', boardsOf = () => [], areaVideo = () => '', areaImage = () => '', cacheMs = 10 * 60000 }) {
   const base = publicUrl.replace(/\/+$/, '');
   const abs = (p) => (base ? `${base}/${p}` : '');
   // снимките от нашия сървър (media/…) са с относителен адрес – за Google и социалните мрежи трябва пълен
@@ -140,10 +141,16 @@ function createSeo({ catalog, content = null, geo = null, legal = null, searchab
       return `<li${data}><a class="seo-hotel" href="${hotelPath(r.h)}">${r.s && r.s.thumb ? `<img src="${esc(r.s.thumb)}" alt="" loading="lazy" decoding="async">` : '<span class="seo-noimg"></span>'}<span><strong>${esc(r.h.name)}</strong>${st ? ` <span class="stars" aria-label="${st} звезди">${'★'.repeat(st)}</span>` : ''}${r.s && r.s.rating ? `<small> · ★ ${r.s.rating.toFixed(1)}</small>` : ''}</span></a></li>`;
     });
     // без JavaScript – само списъкът; с него – филтри вляво и подредба (колоната се появява, когато са готови)
-    const seo = `<section id="seo" class="seo-area"><div class="sec-head"><h1>Хотели в ${esc(name)}</h1><p>${esc(intro)}</p></div>`
+    const firstImg = rows.find((r) => r.s && r.s.big);
+    // с видео: заглавието е върху него – видеото тръгва само на компютър (site.js → initAreaVideo), иначе остава снимката
+    const video = areaVideo(a.area);
+    const poster = areaImage(a.area) || (firstImg ? firstImg.s.big : '');
+    const head = video
+      ? `<div class="sec-head area-hero">${poster ? `<img class="ah-poster" src="${esc(poster)}" alt="" decoding="async">` : ''}<video class="ah-video" data-src="${esc(video)}" muted loop playsinline preload="none" aria-hidden="true"${poster ? ` poster="${esc(poster)}"` : ''}></video><div class="ah-txt"><h1>Хотели в ${esc(name)}</h1><p>${esc(intro)}</p></div></div>`
+      : `<div class="sec-head"><h1>Хотели в ${esc(name)}</h1><p>${esc(intro)}</p></div>`;
+    const seo = `<section id="seo" class="seo-area">${head}`
       + `<div class="area-layout"><aside id="area-filters" class="side" aria-label="Филтри"></aside><div class="list-main"><div id="area-bar" class="sortbar"></div>`
       + `<ul class="seo-list">${items.join('')}</ul><p id="area-empty" class="note" hidden>Няма хотели по тези филтри.</p></div></div></section>`;
-    const firstImg = rows.find((r) => r.s && r.s.big);
     return page({
       depth: 2,
       title: `Хотели в ${name}, Турция – цени в реално време | Tours Club`,

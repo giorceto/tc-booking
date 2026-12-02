@@ -74,7 +74,11 @@ async function serve(t, s) {
     const r = await fetch(`${base}/admin/api/media`, { method: 'POST', headers: { 'Content-Type': type, Cookie }, body: buf });
     return { status: r.status, json: await r.json() };
   };
-  return { base, admin: admin_, get, upload };
+  const uploadVideo = async (buf, type = 'video/mp4') => {
+    const r = await fetch(`${base}/admin/api/media-video`, { method: 'POST', headers: { 'Content-Type': type, Cookie }, body: buf });
+    return { status: r.status, json: await r.json() };
+  };
+  return { base, admin: admin_, get, upload, uploadVideo };
 }
 
 test('api/home: снимки, курорти, колекции; скритите курорти ги няма; нищо от доставчиците', async (t) => {
@@ -252,4 +256,39 @@ test('оригинал от хотела: качване (вид, размер),
   const other = s.catalog.data.hotels.find((h) => h.id !== cover.hotelId);
   await admin('/admin/api/cover', { hotelId: other.id, image: '' });
   assert.notStrictEqual((await get('/api/home')).cover.image, ok.json.url);
+});
+
+test('видео на курорт: качване (MP4), /media/ на части (Range), горе на страницата на курорта', async (t) => {
+  const s = setup();
+  const { base, admin, uploadVideo } = await serve(t, s);
+  // най-малкото „MP4“: кутия ftyp + малко данни
+  const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(12), Buffer.alloc(1000, 7)]);
+  assert.strictEqual((await uploadVideo(Buffer.from('не е видео'))).status, 400, 'само MP4 (по байтовете)');
+  assert.strictEqual((await uploadVideo(mp4, 'image/jpeg')).status, 415);
+  assert.strictEqual((await fetch(`${base}/admin/api/media-video`, { method: 'POST', headers: { 'Content-Type': 'video/mp4' }, body: mp4 })).status, 401, 'само с вход');
+  const ok = await uploadVideo(mp4);
+  assert.strictEqual(ok.status, 200);
+  assert.match(ok.json.url, /^media\/[0-9a-f]{20}\.mp4$/);
+
+  const whole = await fetch(`${base}/${ok.json.url}`);
+  assert.strictEqual(whole.status, 200);
+  assert.strictEqual(whole.headers.get('content-type'), 'video/mp4');
+  assert.strictEqual(whole.headers.get('accept-ranges'), 'bytes');
+  assert.strictEqual((await whole.arrayBuffer()).byteLength, mp4.length);
+  const part = await fetch(`${base}/${ok.json.url}`, { headers: { Range: 'bytes=4-11' } });
+  assert.strictEqual(part.status, 206);
+  assert.strictEqual(part.headers.get('content-range'), `bytes 4-11/${mp4.length}`);
+  assert.strictEqual(Buffer.from(await part.arrayBuffer()).toString(), 'ftypisom');
+  assert.strictEqual((await fetch(`${base}/${ok.json.url}`, { headers: { Range: `bytes=${mp4.length + 5}-` } })).status, 416);
+
+  assert.strictEqual((await admin('/admin/api/area-video', { area: 'SIDE', url: 'media/0000000000000000aaaa.mp4' })).status, 400, 'само качено видео');
+  assert.strictEqual((await admin('/admin/api/area-video', { area: 'SIDE', url: ok.json.url })).status, 200);
+  const slug = s.catalog.data.hotels.find((h) => h.area === 'SIDE') ? 'side' : null;
+  assert.ok(slug);
+  const page = await fetch(`${base}/kurort/side/`);
+  const html = await page.text();
+  assert.ok(html.includes(`data-src="${ok.json.url}"`) && html.includes('class="sec-head area-hero"'), 'видеото е горе на страницата');
+  assert.ok(!/<video[^>]*\ssrc=/.test(html), 'без src – тегли се само на компютър (site.js)');
+  assert.match(page.headers.get('content-security-policy'), /media-src 'self'/);
+  assert.strictEqual((await admin('/admin/api/area-video', { area: 'SIDE', url: '' })).status, 200);
 });

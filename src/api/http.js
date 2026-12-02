@@ -102,7 +102,7 @@ class RateLimit {
 function readRaw(req, maxBytes, type) {
   return new Promise((resolve, reject) => {
     if (type && !type.test(req.headers['content-type'] || '')) {
-      reject(new HttpError(415, 'Очаква се снимка (JPEG, PNG или WebP)'));
+      reject(new HttpError(415, type.test('video/mp4') ? 'Очаква се видео MP4' : 'Очаква се снимка (JPEG, PNG или WebP)'));
       req.resume();
       return;
     }

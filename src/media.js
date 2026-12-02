@@ -7,8 +7,11 @@ const path = require('path');
 
 const MAX_BYTES = 6 * 1024 * 1024; // 6 MB – оригинал 2400–3000 px в JPEG е 0,5–2 MB
 const MIN_WIDTH = 1600; // по-малко – не си струва (на tours-club.com вече има 1000 px)
-const TYPES = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
-const NAME_RE = /^[0-9a-f]{20}\.(jpg|png|webp)$/;
+const TYPES = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', mp4: 'video/mp4' };
+const NAME_RE = /^[0-9a-f]{20}\.(jpg|png|webp|mp4)$/;
+// видеата на курортите (фонът горе на /kurort/…, само на компютър): MP4, до 40 MB
+const VIDEO_MAX = 40 * 1024 * 1024;
+const isVideoMp4 = (b) => b.length > 12 && b.toString('ascii', 4, 8) === 'ftyp';
 
 // Видът и размерът – от самите байтове (не от името на файла)
 function probe(b) {
@@ -60,6 +63,29 @@ class MediaStore {
     return { url: `media/${file}`, file, width: info.width, height: info.height, bytes: buf.length };
   }
 
+  /** видео MP4 (вида – от байтовете: „ftyp“) @returns {{ url, file, bytes }} */
+  saveVideo(buf) {
+    if (!buf || !buf.length) throw new Error('Няма файл');
+    if (buf.length > VIDEO_MAX) throw new Error(`Видеото е над ${VIDEO_MAX / 1024 / 1024} MB – съкратете го или го намалете (1920 px, 15–30 секунди)`);
+    if (!isVideoMp4(buf)) throw new Error('Само видео MP4');
+    const file = `${crypto.createHash('sha1').update(buf).digest('hex').slice(0, 20)}.mp4`;
+    fs.mkdirSync(this.dir, { recursive: true });
+    const f = path.join(this.dir, file);
+    if (!fs.existsSync(f)) {
+      fs.writeFileSync(`${f}.tmp`, buf);
+      fs.renameSync(`${f}.tmp`, f);
+    }
+    return { url: `media/${file}`, file, bytes: buf.length };
+  }
+
+  // { path, size, type } – за подаване на части (видеото се пуска с Range)
+  stat(file) {
+    if (!NAME_RE.test(file)) return null;
+    const f = path.join(this.dir, file);
+    if (!fs.existsSync(f)) return null;
+    return { path: f, size: fs.statSync(f).size, type: TYPES[file.split('.').pop()] };
+  }
+
   // { body, type } за /media/<файл> или null
   get(file) {
     if (!NAME_RE.test(file)) return null;
@@ -70,8 +96,8 @@ class MediaStore {
 
   has(url) {
     const m = String(url || '').match(/^media\/([^/]+)$/);
-    return Boolean(m && this.get(m[1]));
+    return Boolean(m && this.stat(m[1]));
   }
 }
 
-module.exports = { MediaStore, probe, MAX_BYTES, MIN_WIDTH, isMediaUrl: (u) => /^media\/[0-9a-f]{20}\.(jpg|png|webp)$/.test(String(u || '')) };
+module.exports = { MediaStore, probe, MAX_BYTES, MIN_WIDTH, VIDEO_MAX, isMediaUrl: (u) => /^media\/[0-9a-f]{20}\.(jpg|png|webp)$/.test(String(u || '')), isVideoUrl: (u) => /^media\/[0-9a-f]{20}\.mp4$/.test(String(u || '')) };
