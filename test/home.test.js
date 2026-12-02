@@ -174,8 +174,10 @@ test('лента, контакти, снимка на курорт; „само 
   assert.match(r.json.error, /телефоните/);
   r = await admin('/admin/api/offices', { offices: [{ name: 'Офис Русе', email: 'не' }] });
   assert.match(r.json.error, /имейл/);
+  r = await admin('/admin/api/offices', { offices: [{ name: 'Офис Русе', geo: '43.85, 225.97' }] });
+  assert.match(r.json.error, /координатите/);
   r = await admin('/admin/api/offices', { offices: [{ name: 'Офис Русе', city: 'Русе', address: 'ул.  „Тест“ 1', phones: '082 123 456, 0888 000 000', email: 'ruse@example.com' }, { name: '', city: '' }] });
-  assert.deepStrictEqual(r.json.offices, [{ name: 'Офис Русе', city: 'Русе', address: 'ул. „Тест“ 1', phones: '082 123 456, 0888 000 000', email: 'ruse@example.com', hours: '' }]);
+  assert.deepStrictEqual(r.json.offices, [{ name: 'Офис Русе', city: 'Русе', address: 'ул. „Тест“ 1', phones: '082 123 456, 0888 000 000', email: 'ruse@example.com', hours: '', geo: '' }]);
   assert.deepStrictEqual((await get('/api/home')).offices.map((o) => o.name), ['Офис Русе']);
   await admin('/admin/api/offices', { offices: [] });
   assert.deepStrictEqual((await get('/api/home')).offices, [], 'всички махнати – няма офиси (не се връщат тези по подразбиране)');
