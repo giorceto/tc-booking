@@ -478,6 +478,7 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
       offices: settings.offices,
       areaImages: settings.data.areaImages || {},
       areaVideos: settings.data.areaVideos || {},
+      areaVideoCredits: settings.data.areaVideoCredits || {},
       cover: (() => {
         const h = settings.coverHotel && catalog.get(settings.coverHotel);
         return { hotelId: settings.coverHotel, image: settings.coverImage, name: h ? h.name : '', area: h ? h.area : '', thumb: h ? thumbOf(h.id) : null };
@@ -559,8 +560,9 @@ function createAdmin({ bookings, users, content, catalog, catalogJob, settings, 
     const area = String((body && body.area) || '').toUpperCase();
     const url = String((body && body.url) || '');
     if (url && !(isVideoUrl(url) && media && media.has(url))) throw new HttpError(400, 'Първо качете видеото');
-    bad(() => settings.setAreaVideo(area, url));
-    log.info(`[admin] ${user}: видео на курорт ${area}${url ? ` (${url})` : ' – махнато'}`);
+    const credit = String((body && body.credit) || '');
+    bad(() => settings.setAreaVideo(area, url, credit));
+    log.info(`[admin] ${user}: видео на курорт ${area}${url ? ` (${url}${credit ? `, източник: ${credit}` : ''})` : ' – махнато'}`);
     return homeSettings();
   }
 

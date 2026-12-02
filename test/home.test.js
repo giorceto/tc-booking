@@ -282,7 +282,8 @@ test('видео на курорт: качване (MP4), /media/ на част�
   assert.strictEqual((await fetch(`${base}/${ok.json.url}`, { headers: { Range: `bytes=${mp4.length + 5}-` } })).status, 416);
 
   assert.strictEqual((await admin('/admin/api/area-video', { area: 'SIDE', url: 'media/0000000000000000aaaa.mp4' })).status, 400, 'само качено видео');
-  assert.strictEqual((await admin('/admin/api/area-video', { area: 'SIDE', url: ok.json.url })).status, 200);
+  assert.strictEqual((await admin('/admin/api/area-video', { area: 'SIDE', url: ok.json.url, credit: 'Видео: GoTürkiye <b>' })).status, 200);
+  assert.strictEqual((await admin('/admin/api/area-video', { area: 'SIDE', url: ok.json.url, credit: 'x'.repeat(61) })).status, 400, 'източникът е до 60 знака');
   const slug = s.catalog.data.hotels.find((h) => h.area === 'SIDE') ? 'side' : null;
   assert.ok(slug);
   const page = await fetch(`${base}/kurort/side/`);
@@ -290,5 +291,6 @@ test('видео на курорт: качване (MP4), /media/ на част�
   assert.ok(html.includes(`data-src="${ok.json.url}"`) && html.includes('class="sec-head area-hero"'), 'видеото е горе на страницата');
   assert.ok(!/<video[^>]*\ssrc=/.test(html), 'без src – тегли се само на компютър (site.js)');
   assert.match(page.headers.get('content-security-policy'), /media-src 'self'/);
+  assert.ok(html.includes('<small class="ah-credit">Видео: GoTürkiye &lt;b&gt;</small>'), 'източникът е на видеото, без двойно „Видео:“ и екраниран');
   assert.strictEqual((await admin('/admin/api/area-video', { area: 'SIDE', url: '' })).status, 200);
 });

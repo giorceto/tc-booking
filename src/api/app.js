@@ -115,7 +115,7 @@ function createApp({ engine, catalog, bookings, admin, content, settings, media 
   const publicHotel = (h) => ({ hotelId: h.id, name: h.name, area: h.area, stars: h.stars || null, url: hotelPath(h) });
   // страниците за Google (src/site/seo.js); при промяна в настройките (скрит курорт…) – наново
   const boardsOf = createBoards({ hotelsOf: (op) => engine.supplierHotels(op), trusted: (l) => engine.trusted(l) });
-  const seo = createSeo({ catalog, content, geo, legal: createLegal({ settings, siteUrl, mapTiles }), searchable, template: SITE['/'].body.toString(), publicUrl, index: seoIndex, heroImage: SITE_HERO, boardsOf, areaVideo: (a) => (settings && settings.areaVideo ? settings.areaVideo(a) : ''), areaImage: (a) => (settings && settings.areaImage ? settings.areaImage(a) : '') });
+  const seo = createSeo({ catalog, content, geo, legal: createLegal({ settings, siteUrl, mapTiles }), searchable, template: SITE['/'].body.toString(), publicUrl, index: seoIndex, heroImage: SITE_HERO, boardsOf, areaVideo: (a) => (settings && settings.areaVideo ? settings.areaVideo(a) : ''), areaVideoCredit: (a) => (settings && settings.areaVideoCredit ? settings.areaVideoCredit(a) : ''), areaImage: (a) => (settings && settings.areaImage ? settings.areaImage(a) : '') });
   let seoVer = null;
   const SEO_PATH = /^\/(?:$|sitemap\.xml$|robots\.txt$|kurort\/|hotel\/|(?:kontakti|obshti-usloviya|poveritelnost|biskvitki)\/?$)/;
 
