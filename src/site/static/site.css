@@ -382,6 +382,9 @@ body:not(.is-home) .sf-under { padding-top: 8px; }
 .area-hero.playing .ah-video { opacity: 1; }
 .ah-credit { position: absolute; right: 14px; bottom: 10px; font-size: 12px; color: rgba(255, 255, 255, .78); text-shadow: 0 1px 4px rgba(0, 0, 0, .5); opacity: 0; transition: opacity .8s ease; pointer-events: none; }
 .area-hero.playing .ah-credit { opacity: 1; }
+.ah-credit-logo { right: 18px; bottom: 14px; opacity: 0; }
+.ah-credit-logo svg { display: block; width: 86px; height: auto; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, .45)); }
+.area-hero.playing .ah-credit-logo { opacity: .92; }
 .ah-txt { max-width: 860px; text-shadow: 0 1px 8px rgba(0, 0, 0, .4); }
 .seo-area .area-hero h1 { color: #fff; }
 .seo-area .area-hero p { color: rgba(255, 255, 255, .92); font-size: 17px; }

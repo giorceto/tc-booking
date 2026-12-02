@@ -291,6 +291,6 @@ test('видео на курорт: качване (MP4), /media/ на част�
   assert.ok(html.includes(`data-src="${ok.json.url}"`) && html.includes('class="sec-head area-hero"'), 'видеото е горе на страницата');
   assert.ok(!/<video[^>]*\ssrc=/.test(html), 'без src – тегли се само на компютър (site.js)');
   assert.match(page.headers.get('content-security-policy'), /media-src 'self'/);
-  assert.ok(html.includes('<small class="ah-credit">Видео: GoTürkiye &lt;b&gt;</small>'), 'източникът е на видеото, без двойно „Видео:“ и екраниран');
+  assert.ok(html.includes('<small class="ah-credit ah-credit-logo"><span class="vh">Видео: GoTürkiye &lt;b&gt;</span><svg aria-hidden="true"'), 'GoTürkiye – с логото им, текстът за екранните четци е екраниран и без двойно „Видео:“');
   assert.strictEqual((await admin('/admin/api/area-video', { area: 'SIDE', url: '' })).status, 200);
 });
