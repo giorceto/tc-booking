@@ -895,16 +895,28 @@ body.is-home .first.ext ~ main .promo:not(:empty), body.is-home .first.ext ~ mai
 .offer-act .btn-line { background: var(--surface); }
 @media (hover: hover) { .offer:hover, .tile-btn:hover { box-shadow: 0 6px 20px rgba(26, 29, 33, .12); } }
 
-/* курорти: квадратни снимки с името в средата */
-.hrow.dests { grid-auto-columns: 184px; }
-.dest { position: relative; display: block; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; background: var(--soft); color: #fff; text-decoration: none; scroll-snap-align: start; }
-.dest img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 300ms var(--ease-out); }
-.dest::after { content: ''; position: absolute; inset: 0; background: rgba(10, 22, 34, .3); transition: background-color 200ms; }
-.dest-txt { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; text-align: center; gap: 2px; padding: 8px; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
-.dest-txt strong { font-size: 20px; font-weight: 700; }
-.dest-txt small { font-size: 14px; opacity: .95; }
-@media (hover: hover) { .dest:hover img { transform: scale(1.05); } .dest:hover::after { background: rgba(10, 22, 34, .42); } }
-.dest:focus-visible { outline-offset: 3px; }
+/* курорти: кръгли снимки, името и броят хотели отдолу – всички наведнъж, без плъзгане */
+.dests { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px 20px; padding-top: 6px; }
+.dest { display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--ink); text-decoration: none; }
+.dest-img { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; overflow: hidden; background: var(--soft); border: 4px solid #fff; box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(15, 34, 56, .18); transition: transform 250ms var(--ease-out), box-shadow 250ms var(--ease-out); }
+.dest-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dest strong { margin-top: 12px; font-size: 19px; font-weight: 700; line-height: 1.2; }
+.dest small { color: var(--ink-2); font-size: 14px; }
+@media (hover: hover) { .dest:hover .dest-img { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--line), 0 12px 26px rgba(15, 34, 56, .24); } .dest:hover strong { color: var(--accent); } }
+.dest:focus-visible { outline: none; } .dest:focus-visible .dest-img { box-shadow: 0 0 0 3px var(--accent); }
+@media (max-width: 1023px) { .dests { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .dests { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; } .dest strong { font-size: 16px; margin-top: 8px; } .dest-img { border-width: 3px; } }
+@media (prefers-reduced-motion: reduce) { .dest-img { transition: none; } .dest:hover .dest-img { transform: none; } }
+
+/* „Хотели за всеки стил почивка“: висока снимка, червен етикет в ъгъла, името отдолу (като „Explore Greece“) */
+#style-panel .tile-btn { background: none; border: 0; border-radius: 0; padding: 0; overflow: visible; box-shadow: none !important; }
+#style-panel .tile-img { aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; }
+#style-panel .tile-img img { transition: transform 400ms var(--ease-out); }
+@media (hover: hover) { #style-panel .tile-btn:hover .tile-img img { transform: scale(1.04); } #style-panel .tile-btn:hover .tile-name { color: var(--accent); } }
+#style-panel .tile-badge { left: 0; top: 0; max-width: calc(100% - 16px); padding: 7px 14px; border-radius: 18px 0 12px 0; background: #d7262e; color: #fff; font-size: 15px; font-weight: 700; letter-spacing: .01em; }
+#style-panel .tile-body { padding: 12px 2px 0; }
+#style-panel .tile-name { color: var(--score); font-size: 18px; }
+#style-panel .tile .score { margin-top: 8px; padding-top: 0; }
 
 @media (max-width: 900px) {
   body.is-home .topnav-all summary { color: #fff; }
@@ -913,7 +925,6 @@ body.is-home .first.ext ~ main .promo:not(:empty), body.is-home .first.ext ~ mai
   body.is-home .first { min-height: 0; padding-top: 96px; }
   body.is-home .cover::before { height: 72px; }
   .cover figcaption { bottom: 64px; }
-  .hrow.dests { grid-auto-columns: 42%; }
   .offer, .tile-btn { border-radius: 18px; padding: 6px; }
   .campaign { padding: 12px; font-size: 15px; }
   .campaign strong { min-width: 0; }
