@@ -366,6 +366,11 @@ body:not(.is-home) .sf-under .campaign { display: none !important; }
 body:not(.is-home) .sf-under { padding-top: 8px; }
 
 .seo-area { margin: 26px 0 34px; }
+/* курорт: филтри вляво (site.js → initAreaFilters); колоната се появява, когато са готови */
+.area-layout.on { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 24px; align-items: start; }
+.area-layout:not(.on) .side { display: none; }
+.area-layout .seo-list li[hidden] { display: none; }
+.f-hint { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .seo-area h1 { margin: 0; font-size: clamp(32px, 3.4vw, 46px); line-height: 1.05; letter-spacing: -.02em; }
 .seo-area .sec-head p { max-width: 860px; color: var(--ink-2); margin: 8px 0 0; }
 .seo-area .sec-head { display: block; margin-bottom: 20px; }
@@ -397,7 +402,7 @@ body:not(.is-home) .sf-under { padding-top: 8px; }
 @media (max-width: 700px) {
   .wrap { padding: 0 16px; }
   .logo img { height: 36px; }
-  /* телефон: лого и „Курорти“ → снимката със заглавието (ниска) → търсачката, до „Търси хотели“ без превъртане */
+  /* телефон: лого и „Курорти“ → снимката със заглавието (ниска) → търсачката, до „Търси“ без превъртане */
   .first { min-height: 0; padding: 40px 0 76px; }
   .cover-img { object-position: var(--cover-pos-m, 50% 60%); }
   .first-title { font-size: 34px; }
@@ -707,7 +712,7 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
 .b-done .ref { font-size: 20px; }
 
 @media (max-width: 900px) {
-  .list-layout { grid-template-columns: 1fr; }
+  .list-layout, .area-layout.on { grid-template-columns: 1fr; }
   .only-narrow { display: inline-flex !important; }
   .side { display: none; }
   .side.open { display: block; position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow-y: auto; padding: 14px 16px 0; }

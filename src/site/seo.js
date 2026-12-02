@@ -44,7 +44,8 @@ function snippet(text, max = 155) {
  * @param template    index.html с логото, голямата снимка и картата (sitePages)
  * @param searchable  (h) => може ли хотелът да се търси (курортът не е скрит, има активен оператор)
  */
-function createSeo({ catalog, content = null, geo = null, legal = null, searchable, template, publicUrl = '', index = false, heroImage = '', cacheMs = 10 * 60000 }) {
+// boardsOf(h, текст на описанието) -> ['UAI', 'AI', …] – изхранванията за филтъра на курорта (src/content/boards.js)
+function createSeo({ catalog, content = null, geo = null, legal = null, searchable, template, publicUrl = '', index = false, heroImage = '', boardsOf = () => [], cacheMs = 10 * 60000 }) {
   const base = publicUrl.replace(/\/+$/, '');
   const abs = (p) => (base ? `${base}/${p}` : '');
   // снимките от нашия сървър (media/…) са с относителен адрес – за Google и социалните мрежи трябва пълен
@@ -127,11 +128,21 @@ function createSeo({ catalog, content = null, geo = null, legal = null, searchab
     const facts = Object.entries(AMEN).map(([k, l]) => [count(k), l]).filter(([n]) => n > 0).slice(0, 4).map(([n, l]) => `${plural(n, 'хотел', 'хотела')} ${l}`);
     const five = rows.filter((r) => starsOf(r.h) === 5).length;
     const intro = `${plural(a.hotels.length, 'хотел', 'хотела')} в ${name}${five ? `, от тях ${five === 1 ? '1 петзвезден' : `${five} петзвездни`}` : ''}. ${facts.length ? `${facts.join(', ')}. ` : ''}Изберете дати, за да видите свободните стаи и най-добрите цени при туроператорите в реално време. Ранното записване е включено в цената, а плащането е след потвърждение.`;
+    // данните за филтрите вляво (site.js → initAreaFilters): звезди, изхранване, удобства, оценка, име
     const items = rows.map((r) => {
       const st = starsOf(r.h);
-      return `<li><a class="seo-hotel" href="${hotelPath(r.h)}">${r.s && r.s.thumb ? `<img src="${esc(r.s.thumb)}" alt="" loading="lazy" decoding="async">` : '<span class="seo-noimg"></span>'}<span><strong>${esc(r.h.name)}</strong>${st ? ` <span class="stars" aria-label="${st} звезди">${'★'.repeat(st)}</span>` : ''}${r.s && r.s.rating ? `<small> · ★ ${r.s.rating.toFixed(1)}</small>` : ''}</span></a></li>`;
+      const data = [
+        st ? ` data-stars="${st}"` : '',
+        ` data-boards="${esc(boardsOf(r.h, r.s ? r.s.text : '').join(' '))}"`,
+        r.s && r.s.amenityKeys.length ? ` data-am="${esc(r.s.amenityKeys.join(' '))}"` : '',
+        r.s && r.s.rating ? ` data-rating="${r.s.rating}"` : '',
+      ].join('');
+      return `<li${data}><a class="seo-hotel" href="${hotelPath(r.h)}">${r.s && r.s.thumb ? `<img src="${esc(r.s.thumb)}" alt="" loading="lazy" decoding="async">` : '<span class="seo-noimg"></span>'}<span><strong>${esc(r.h.name)}</strong>${st ? ` <span class="stars" aria-label="${st} звезди">${'★'.repeat(st)}</span>` : ''}${r.s && r.s.rating ? `<small> · ★ ${r.s.rating.toFixed(1)}</small>` : ''}</span></a></li>`;
     });
-    const seo = `<section id="seo" class="seo-area"><div class="sec-head"><h1>Хотели в ${esc(name)}</h1><p>${esc(intro)}</p></div><ul class="seo-list">${items.join('')}</ul></section>`;
+    // без JavaScript – само списъкът; с него – филтри вляво и подредба (колоната се появява, когато са готови)
+    const seo = `<section id="seo" class="seo-area"><div class="sec-head"><h1>Хотели в ${esc(name)}</h1><p>${esc(intro)}</p></div>`
+      + `<div class="area-layout"><aside id="area-filters" class="side" aria-label="Филтри"></aside><div class="list-main"><div id="area-bar" class="sortbar"></div>`
+      + `<ul class="seo-list">${items.join('')}</ul><p id="area-empty" class="note" hidden>Няма хотели по тези филтри.</p></div></div></section>`;
     const firstImg = rows.find((r) => r.s && r.s.big);
     return page({
       depth: 2,
