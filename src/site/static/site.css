@@ -383,7 +383,11 @@ body:not(.is-home) .sf-under { padding-top: 8px; }
 
 /* ---------- телефон и таблет ---------- */
 @media (max-width: 1100px) {
-  .topnav a:nth-of-type(n+6) { display: none; }
+  /* само преките връзки в лентата – не и тези в падащите менюта (там бяха скрити всички след петия курорт) */
+  .topnav > a:nth-of-type(n+6) { display: none; }
+  /* скритите курорти да не изчезват: вместо „Още курорти“ – „Курорти“ с всички */
+  .topnav > .topnav-more:not(.topnav-all) { display: none; }
+  .topnav-all { display: block; }
   .resorts-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 1023px) {
@@ -780,7 +784,7 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
 .ct-sos .ct-ic { background: var(--danger-soft); color: var(--danger); }
 .ct-offices > .muted { margin: 0 0 16px; color: var(--ink-2); font-size: 16px; }
 .ct-map { height: 420px; border-radius: 14px; border: 1px solid var(--line); box-shadow: var(--shadow-card); }
-.ct-map-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 20px; font-size: 14px; }
+.ct-map-bar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 20px; font-size: 14px; }
 .ct-all { border: 1px solid var(--accent); background: var(--surface); color: var(--accent); border-radius: var(--r); padding: 7px 14px; font: 600 14px/1.2 var(--font); cursor: pointer; }
 .ct-all:hover { background: var(--accent-soft); }
 .offices { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
@@ -837,6 +841,14 @@ body.is-home .topnav > a, body.is-home .topnav summary { color: #fff; text-shado
 body.is-home .topnav > a:hover, body.is-home .topnav summary:hover { background: rgba(255, 255, 255, .16); }
 body.is-home .topnav > a[aria-current], body.is-home .topnav > a[data-cur], body.is-home .topnav summary[data-cur] { color: #fff; background: rgba(255, 255, 255, .24); }
 body.is-home .topnav :focus-visible { outline-color: #fff; }
+/* другите страници – тъмносиня лента (#0f2238 като кампанията и футъра), бяло лого и бели връзки – като горе на началната */
+body:not(.is-home) .top { background: #0f2238; border-bottom: 0; }
+body:not(.is-home) .logo img { filter: brightness(0) invert(1); }
+body:not(.is-home) .brand { color: #fff; }
+body:not(.is-home) .topnav > a, body:not(.is-home) .topnav > .topnav-more > summary { color: #fff; }
+body:not(.is-home) .topnav > a:hover, body:not(.is-home) .topnav > .topnav-more > summary:hover { background: rgba(255, 255, 255, .14); }
+body:not(.is-home) .topnav > a[aria-current], body:not(.is-home) .topnav > a[data-cur], body:not(.is-home) .topnav > .topnav-more > summary[data-cur] { color: #fff; background: rgba(255, 255, 255, .22); }
+body:not(.is-home) .topnav > a:focus-visible, body:not(.is-home) .topnav summary:focus-visible { outline-color: #fff; }
 body.is-home .first { min-height: 480px; padding-top: 120px; }
 /* горната лента над снимката: малко по-тъмно горе, за да се четат белите букви (без цветни преливания) */
 body.is-home .cover::before { content: ''; position: absolute; inset: 0 0 auto; height: 96px; z-index: 1; background: rgba(10, 22, 34, .25); }

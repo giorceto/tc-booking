@@ -94,7 +94,7 @@ ${o.address || g ? `<footer>${g ? `<button type="button" class="ct-btn ct-show" 
     const bank = c.bank ? `<div class="ct-card"><h2>Банкова сметка</h2><p>${c.company ? `Получател: ${esc(c.company)}<br>` : ''}${esc(c.bank)}</p><p class="muted">При плащане по банков път посочете номера на договора в основанието за плащане.</p></div>` : '';
     return [
       `<header class="ct-hero"><p class="ct-eyebrow">Tours Club</p><h1>Контакти</h1><p class="ct-sub">За резервации и въпроси – обадете се, пишете ни или заповядайте в някой от офисите ни.</p>${quick.length ? `<div class="ct-quicks">${quick.join('')}</div>` : ''}${extra.length ? `<p class="ct-extra">${extra.join(' · ')}</p>` : ''}</header>`,
-      offices.length ? `<section class="ct-offices"><h2>Офиси</h2><p class="muted">Заповядайте в най-близкия офис или се обадете предварително.</p>${withGeo ? '<div class="ct-map" id="office-map" aria-label="Карта на офисите" hidden></div>' : ''}<div class="offices">${offices.map(office).join('')}</div></section>` : '',
+      offices.length ? `<section class="ct-offices"><h2>Офиси</h2>${withGeo ? '<div class="ct-map" id="office-map" aria-label="Карта на офисите" hidden></div>' : ''}<div class="offices">${offices.map(office).join('')}</div></section>` : '',
       company || bank ? `<section class="ct-pair">${company ? `<div class="ct-card"><h2>Фирмени данни</h2><dl class="legal-dl">${company}</dl></div>` : ''}${bank}</section>` : '',
     ].join('\n');
   }
