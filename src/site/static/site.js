@@ -1889,14 +1889,15 @@ function renderHome() {
   const bands = [];
   if (d && d.hot && d.hot.items.length) bands.push(hotBand(d.hot));
   if (d && d.promos.length) bands.push(sec('h-promos', 'Промоции', '', h('div', { class: 'promo-grid' }, d.promos.map(promoCard))));
-  // курорти: квадратни снимки с името върху тях (като „Find your next destination“) – истинските имена и адреси
+  // курорти: кръгли снимки с името и броя хотели отдолу – истинските имена и адреси
   const areas = d && d.areas.length ? d.areas : S.areas.slice(0, 12).map((a) => ({ ...a, image: null }));
   if (areas.length) {
     bands.push(sec('h-areas', 'Курорти в Турция', null,
-      scroller(areas.map((a) => h('a', { class: 'dest', href: a.url || `kurort/${a.area.toLowerCase()}/`, onclick: spa(() => goArea(a.area)) },
-        a.image ? h('img', { src: a.image, alt: '', loading: 'lazy', decoding: 'async' }) : null,
-        h('span', { class: 'dest-txt' }, h('strong', null, areaName(a.area)), h('small', null, plural(a.hotels, 'хотел', 'хотела'))))), 'dests'),
-      S.areas.length > areas.length ? h('p', { class: 'resorts-more' }, `Още ${plural(S.areas.length - areas.length, 'курорт', 'курорта')} – в менюто „Още курорти“ горе или в търсачката.`) : null));
+      // всички наведнъж, в кръгчета – без плъзгане и стрелки
+      h('div', { class: 'dests' }, areas.map((a) => h('a', { class: 'dest', href: a.url || `kurort/${a.area.toLowerCase()}/`, onclick: spa(() => goArea(a.area)) },
+        h('span', { class: 'dest-img' }, a.image ? h('img', { src: a.image, alt: '', loading: 'lazy', decoding: 'async' }) : null),
+        h('strong', null, areaName(a.area)), h('small', null, plural(a.hotels, 'хотел', 'хотела'))))),
+      S.areas.length > areas.length ? h('p', { class: 'resorts-more' }, `Още ${plural(S.areas.length - areas.length, 'курорт', 'курорта')} – в менюто горе или в търсачката.`) : null));
   }
   // хотели за всеки стил почивка: една секция с раздели – популярните и колекциите
   const groups = [];
