@@ -1761,13 +1761,14 @@ function dealNote(id, x) {
   const d = S.deal;
   const p = S.params;
   if (!d || d.hotelId !== id || !p || p.date !== d.date || p.nights !== d.nights || p.adults !== d.adults || p.childAges.length) return null;
-  const stay = `${stayText(d.date, addDays(d.date, d.nights))}, ${plural(d.nights, 'нощувка', 'нощувки')}, ${pax(d.adults, 0)}, 1 стая`;
-  const was = `${money(d.price, d.currency)}${d.at ? ` (проверена на ${day(d.at.slice(0, 10))})` : ''}`;
-  if (!x) return h('p', { class: 'deal-note warn' }, `При проверката сега няма свободни стаи за ${stay}. В „Горещи цени“ беше ${was}.`);
+  const stay = stayText(d.date, addDays(d.date, d.nights));
+  const was = money(d.price, d.currency);
+  if (!x) return h('p', { class: 'deal-note warn' }, `Вече няма свободни стаи за ${stay}.`);
   const best = x.options.find((o) => o.available) || x.options[0];
   const now = best.price;
-  if (now === d.price) return h('p', { class: 'deal-note' }, h('strong', null, `Проверихме цената сега: ${money(now, best.currency)}`), ` – същата като в „Горещи цени“. Важи за ${stay}, общо за престоя.`);
-  return h('p', { class: 'deal-note warn' }, h('strong', null, `Цената се промени: сега ${money(now, best.currency)}`), ` за ${stay}, общо за престоя. В „Горещи цени“ беше ${was}.`);
+  // същата цена – без бележка; само ако се е променила
+  if (now === d.price) return null;
+  return h('p', { class: 'deal-note warn' }, h('strong', null, `Цената се промени: сега ${money(now, best.currency)}`), ` (беше ${was}).`);
 }
 
 // „Горещи цени“: подбрани предложения; периодът – до заглавието. Цената е последно проверената – при клик проверяваме отново.
@@ -1800,7 +1801,6 @@ function hotBand(hot) {
   return h('section', { class: 'sec', 'aria-labelledby': 'h-hot' },
     h('div', { class: 'wrap' },
       h('div', { class: 'sec-head' }, h('h2', { id: 'h-hot' }, 'Горещи цени'), tabs),
-      h('p', { class: 'sec-note' }, `Цената е общо за целия престой в една стая за посочените гости, последно проверена на ${checked}. При избор проверяваме свободните стаи и цената отново.`),
       list));
 }
 
@@ -1822,7 +1822,7 @@ function offerCard(x, checked) {
       h('div', { class: 'offer-foot' },
         h('div', { class: 'offer-price' },
           h('span', { class: 'line' }, h('span', { class: 'sum' }, money(x.price, x.currency)), h('span', { class: 'unit' }, 'общо за престоя, 1 стая')),
-          h('span', { class: 'checked' }, `цена, проверена на ${checked}`)),
+          h('span', { class: 'checked' }, `проверена на ${checked}`)),
         h('div', { class: 'offer-act', 'aria-hidden': 'true' }, h('span', { class: 'btn-line' }, 'Провери цената')))));
 }
 
@@ -1888,7 +1888,7 @@ function renderHome() {
     h('div', { class: 'wrap' }, h('div', { class: 'sec-head' }, h('h2', { id }, title)), note ? h('p', { class: 'sec-note' }, note) : null, ...kids));
   const bands = [];
   if (d && d.hot && d.hot.items.length) bands.push(hotBand(d.hot));
-  if (d && d.promos.length) bands.push(sec('h-promos', 'Промоции', 'Подбрани от нашия екип. Отстъпката от кода се показва след проверка при търсенето.', h('div', { class: 'promo-grid' }, d.promos.map(promoCard))));
+  if (d && d.promos.length) bands.push(sec('h-promos', 'Промоции', '', h('div', { class: 'promo-grid' }, d.promos.map(promoCard))));
   // курорти: квадратни снимки с името върху тях (като „Find your next destination“) – истинските имена и адреси
   const areas = d && d.areas.length ? d.areas : S.areas.slice(0, 12).map((a) => ({ ...a, image: null }));
   if (areas.length) {
@@ -1900,7 +1900,7 @@ function renderHome() {
   }
   // хотели за всеки стил почивка: една секция с раздели – популярните и колекциите
   const groups = [];
-  if (d && d.popular && d.popular.length) groups.push({ key: 'popular', title: 'Популярни', sub: 'Подбрани от нашия екип', hotels: d.popular });
+  if (d && d.popular && d.popular.length) groups.push({ key: 'popular', title: 'Популярни', hotels: d.popular });
   for (const c of (d && d.collections) || []) groups.push(c);
   if (groups.length) bands.push(styleBand(groups));
   fill(box, bands);
@@ -2046,7 +2046,7 @@ function initOfficeMap() {
   }
   const all = h('button', { type: 'button', class: 'ct-all' }, 'Всички офиси');
   all.addEventListener('click', () => { map.select(null); map.fit(); mark(null); });
-  el.after(h('div', { class: 'ct-map-bar' }, h('span', { class: 'muted' }, 'Натиснете града на картата, за да видите офиса.'), all));
+  el.after(h('div', { class: 'ct-map-bar' }, all));
 }
 
 // ---------- страницата на курорта (/kurort/…): филтри вляво и подредба на списъка ----------

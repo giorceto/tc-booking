@@ -780,7 +780,7 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
 .ct-sos .ct-ic { background: var(--danger-soft); color: var(--danger); }
 .ct-offices > .muted { margin: 0 0 16px; color: var(--ink-2); font-size: 16px; }
 .ct-map { height: 420px; border-radius: 14px; border: 1px solid var(--line); box-shadow: var(--shadow-card); }
-.ct-map-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 20px; font-size: 14px; }
+.ct-map-bar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 20px; font-size: 14px; }
 .ct-all { border: 1px solid var(--accent); background: var(--surface); color: var(--accent); border-radius: var(--r); padding: 7px 14px; font: 600 14px/1.2 var(--font); cursor: pointer; }
 .ct-all:hover { background: var(--accent-soft); }
 .offices { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
