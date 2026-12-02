@@ -383,7 +383,11 @@ body:not(.is-home) .sf-under { padding-top: 8px; }
 
 /* ---------- телефон и таблет ---------- */
 @media (max-width: 1100px) {
-  .topnav a:nth-of-type(n+6) { display: none; }
+  /* само преките връзки в лентата – не и тези в падащите менюта (там бяха скрити всички след петия курорт) */
+  .topnav > a:nth-of-type(n+6) { display: none; }
+  /* скритите курорти да не изчезват: вместо „Още курорти“ – „Курорти“ с всички */
+  .topnav > .topnav-more:not(.topnav-all) { display: none; }
+  .topnav-all { display: block; }
   .resorts-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 1023px) {
