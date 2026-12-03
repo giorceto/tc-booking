@@ -676,7 +676,7 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
 .highlights li { padding-left: 22px; position: relative; }
 .highlights li::before { content: '✓'; position: absolute; left: 0; color: var(--eb-text); font-weight: 700; }
 .price-box { position: sticky; top: 64px; display: grid; gap: 4px; border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: 0 4px 18px rgba(16, 24, 40, .06); }
-.price-box .big, .room-foot .big { font-size: 28px; font-weight: 800; color: var(--price); line-height: 1.1; }
+.price-box .big, .room-foot .big { white-space: nowrap; font-size: 28px; font-weight: 800; color: var(--price); line-height: 1.1; }
 .price-box button { margin-top: 10px; padding: 12px; }
 
 /* раздели надолу */
@@ -947,3 +947,14 @@ body.is-home .first.ext ~ main .promo:not(:empty), body.is-home .first.ext ~ mai
   .campaign strong { min-width: 0; }
   .camp-btn { width: 100%; }
 }
+
+/* „Сподели офертата“ */
+.room-acts { display: flex; align-items: center; gap: 14px; }
+.share-btn { font-weight: 600; white-space: nowrap; }
+.share-btn:disabled { color: var(--ok); cursor: default; text-decoration: none; }
+.room-card.shared { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.shared-badge { justify-self: start; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft, #e8f0fb); border-radius: 999px; padding: 3px 10px; }
+.deal-note.info { display: flex; align-items: center; gap: 8px; border-left-color: var(--accent); background: var(--accent-soft, #e8f0fb); }
+.room-foot { flex-wrap: wrap; }
+.room-foot small { white-space: nowrap; }
+.room-acts { margin-left: auto; }

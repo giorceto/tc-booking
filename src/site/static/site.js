@@ -109,6 +109,7 @@ const S = {
   roomSel: new Map(), // стая -> избран offerKey (изхранване)
   promo: null, // { code, label } – приложен промо код (цените с отстъпка ги смята сървърът)
   promoOpen: false,
+  shared: null, // офертата от споделен линк: { hotelId, room, board, price, currency, date, nights, adults, childAges, applied }
 };
 const infoCache = new Map(); // H -> Promise със снимките и описанието от сайта
 const infoData = new Map(); // H -> заредените данни (null – няма); липсва – още се зарежда
@@ -1260,17 +1261,21 @@ function renderHotelPage() {
   const roomsBody = [];
   if (!dated) {
     roomsBody.push(h('div', { class: 'pick-dates' },
+      S.sharedPast ? h('p', { class: 'deal-note warn' }, h('strong', null, 'Датите от споделения линк вече са минали.'), ' Изберете нови дати, за да видите цените сега.') : null,
       h('p', null, 'Изберете дати и гости, за да видим свободните стаи и най-добрите цени при туроператорите.'),
       h('button', { type: 'button', class: 'primary', onclick: askDates }, 'Изберете дати')));
   } else if (!x && !S.done) roomsBody.push(h('p', { class: 'loading' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Търсим свободни стаи и най-добрите цени…'));
   else if (!x) {
     if (dealNote(id, null)) roomsBody.push(dealNote(id, null));
+    if (sharedNote(id, null)) roomsBody.push(sharedNote(id, null));
     roomsBody.push(noResults(niceName(name), when.replace(/ · /g, ', '), area));
   }
   else {
     if (!S.done) roomsBody.push(h('p', { class: 'loading' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Търсим още цени…'));
     if (S.done && S.incomplete) roomsBody.push(h('p', { class: 'note' }, 'Част от цените не се заредиха. Опитайте отново след малко.'));
     if (S.done && dealNote(id, x)) roomsBody.push(dealNote(id, x));
+    const shared = sharedNote(id, x);
+    if (shared) roomsBody.push(shared);
     roomsBody.push(h('div', { class: 'rooms' }, groups.map((g) => roomCard(x, g))));
   }
 
@@ -1349,7 +1354,10 @@ function roomCard(x, g) {
   const sel = g.opts.find((o) => o.offerKey === key) || g.opts.find((o) => o.available) || g.opts[0];
   const base = g.opts[0].price;
   const nm = `r-${sel.roomKey || g.room}`;
-  return h('article', { class: 'room-card' },
+  const sh = sharedFor(S.hotelId);
+  const isShared = sh && sh.found && (sel.roomKey || g.room) === sh.room && sel.boardKey === sh.board;
+  return h('article', { class: `room-card${isShared ? ' shared' : ''}`, id: isShared ? 'shared-room' : null },
+    isShared ? h('span', { class: 'shared-badge' }, 'От споделения линк') : null,
     h('h3', null, g.room),
     h('ul', { class: 'facts' }, h('li', null, `За ${pax(S.params.adults, S.params.childAges.length)}`)),
     h('fieldset', { class: 'boards' },
@@ -1364,7 +1372,81 @@ function roomCard(x, g) {
       sel.available ? h('span', { class: 'tag ok' }, 'потвърдени места') : h('span', { class: 'tag rq' }, 'по запитване')),
     h('div', { class: 'room-foot' },
       h('div', null, h('div', { class: 'big' }, priceNode(sel.price, sel.priceBefore, sel.currency)), h('small', { class: 'muted' }, `общо за ${plural(S.params.nights, 'нощувка', 'нощувки')}`)),
-      h('button', { type: 'button', class: 'primary', onclick: () => openBooking(x, sel) }, 'Резервирай')));
+      h('div', { class: 'room-acts' },
+        h('button', { type: 'button', class: 'link share-btn', onclick: (e) => shareOffer(x, sel, e.currentTarget) }, 'Сподели'),
+        h('button', { type: 'button', class: 'primary', onclick: () => openBooking(x, sel) }, 'Резервирай'))));
+}
+
+// ---------- „Сподели офертата“: линк към същия хотел, стая, изхранване, дати и гости + цената в момента ----------
+function shareUrl(x, o) {
+  const p = S.params;
+  const qs = new URLSearchParams({ hotel: x.hotelId, date: p.date, nights: p.nights, adults: p.adults });
+  if (p.childAges.length) qs.set('childAges', p.childAges.join(','));
+  if (S.promo) qs.set('promo', S.promo.code);
+  qs.set('room', o.roomKey || o.room);
+  qs.set('board', o.boardKey);
+  qs.set('price', o.price);
+  if (o.currency && o.currency !== 'EUR') qs.set('cur', o.currency);
+  return `${location.origin}${location.pathname}?${qs}`;
+}
+
+async function shareOffer(x, o, btn) {
+  const p = S.params;
+  const url = shareUrl(x, o);
+  const title = `${niceName(x.name)}${x.stars ? ` ${'★'.repeat(x.stars)}` : ''}`;
+  const text = `${title}, ${areaName(x.area)}\n${o.room} · ${o.boardLabel}\n${stayText(p.date, addDays(p.date, p.nights))} · ${pax(p.adults, p.childAges.length)}\n${money(o.price, o.currency)} общо (цена към ${day(today())})`;
+  const flash = (msg) => {
+    const old = btn.textContent;
+    btn.textContent = msg;
+    btn.disabled = true;
+    setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 2200);
+  };
+  // телефон – менюто за споделяне (Viber, WhatsApp, Messenger…); компютър – копира линка
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(`${text}\n${url}`);
+    flash('Копирано ✓');
+  } catch {
+    window.prompt('Копирайте линка:', url);
+  }
+}
+
+// Споделената оферта, ако страницата е за същия хотел и престой
+function sharedFor(id) {
+  const d = S.shared;
+  const p = S.params;
+  if (!d || d.hotelId !== id || !p || p.date !== d.date || p.nights !== d.nights || p.adults !== d.adults || p.childAges.join(',') !== d.childAges.join(',')) return null;
+  const x = S.results.get(id);
+  const o = x && x.options.find((q) => (q.roomKey || q.room) === d.room && q.boardKey === d.board);
+  return { ...d, found: Boolean(o), option: o || null };
+}
+
+// Бележката над стаите: същата цена / променена / вече я няма. Решава се, щом търсенето приключи.
+function sharedNote(id, x) {
+  const d = sharedFor(id);
+  if (!d) return null;
+  const was = money(d.price, d.currency);
+  if (!S.done) return h('p', { class: 'deal-note info' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), `Проверяваме актуалната цена на споделената оферта (в линка: ${was})…`);
+  if (!d.found) {
+    // липсва, но част от операторите не отговориха – не твърдим, че я няма
+    if (S.incomplete) return h('p', { class: 'deal-note warn' }, `Не успяхме да проверим споделената оферта (в линка: ${was}). Опитайте отново след малко.`);
+    return h('p', { class: 'deal-note warn' }, h('strong', null, 'Споделената стая вече не е свободна с това изхранване за тези дати.'), ` В линка цената беше ${was}.${x ? ' Вижте другите стаи по-долу.' : ''}`);
+  }
+  const o = d.option;
+  if (!d.applied) {
+    // картата на стаята показва споделеното изхранване; веднъж – после клиентът избира сам
+    S.shared.applied = true;
+    S.roomSel.set(o.roomKey || o.room, o.offerKey);
+    setTimeout(() => { const el = $('shared-room'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
+  }
+  const what = `${o.room} · ${o.boardLabel}`;
+  if (o.price === d.price) return h('p', { class: 'deal-note' }, h('strong', null, `Цената е същата: ${money(o.price, o.currency)}`), ` – ${what}, проверена сега.`);
+  const diff = o.price - d.price;
+  return h('p', { class: `deal-note ${diff > 0 ? 'warn' : ''}` },
+    h('strong', null, `Цената се промени: сега ${money(o.price, o.currency)}`),
+    ` (в линка: ${was}, с ${money(Math.abs(diff), o.currency)} ${diff > 0 ? 'повече' : 'по-малко'}) – ${what}.`);
 }
 
 // Снимките на цял екран
@@ -1408,6 +1490,13 @@ function saveUrl(p, push = false) {
   qs.set('adults', p.adults);
   if (p.childAges.length) qs.set('childAges', p.childAges.join(','));
   if (S.promo) qs.set('promo', S.promo.code);
+  const d = S.shared;
+  if (d && p.hotel === d.hotelId && p.date === d.date && p.nights === d.nights && p.adults === d.adults && p.childAges.join(',') === d.childAges.join(',')) {
+    qs.set('room', d.room);
+    qs.set('board', d.board);
+    qs.set('price', d.price);
+    if (d.currency !== 'EUR') qs.set('cur', d.currency);
+  }
   if (push) history.pushState(null, '', `?${qs}`);
   else history.replaceState(null, '', `?${qs}`);
 }
@@ -1437,6 +1526,12 @@ function loadUrl() {
   const adults = Number(q.get('adults'));
   if (adults >= 1 && adults <= 6) S.adults = adults;
   S.childAges = (q.get('childAges') || '').split(',').filter((x) => /^\d+$/.test(x) && Number(x) <= 17).slice(0, 3);
+  // споделена оферта (?room=…&board=…&price=…) – сравняваме с цената сега
+  const price = Number(q.get('price'));
+  S.shared = /^H\d+$/.test(hotel) && q.get('room') && q.get('board') && price > 0 && S.checkIn === date
+    ? { hotelId: hotel, room: q.get('room'), board: q.get('board'), price, currency: (q.get('cur') || 'EUR').toUpperCase().slice(0, 3), date, nights, adults: S.adults, childAges: S.childAges.slice(), applied: false }
+    : null;
+  S.sharedPast = Boolean(/^H\d+$/.test(hotel) && q.get('room') && /^\d{4}-\d{2}-\d{2}$/.test(date) && date < today());
   renderDatesText();
   renderPaxText();
   const go = () => {
@@ -1460,7 +1555,7 @@ function openBooking(x, o) {
   const p = S.params;
   const dlg = $('book');
   const priceBox = h('div', { class: 'b-price' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Проверяваме цената…');
-  const notice = h('div', { class: 'b-notice', role: 'status' });
+  const notice = h('div', { class: 'b-notice' });
   const form = bookingForm(p);
   fill(dlg,
     h('div', { class: 'b-head' }, h('h2', { id: 'book-title' }, 'Заявка за резервация'), h('button', { class: 'close', 'aria-label': 'Затвори', onclick: () => dlg.close() }, '×')),
@@ -1616,7 +1711,7 @@ function renderPromo(msg = '', typed = '') {
   const box = $('promo');
   if (S.promo) {
     // приложен: кодът е проверен от системата – чак тогава и размерът на отстъпката
-    fill(box, h('span', { class: 'promo-chip', role: 'status' }, h('span', null, 'Промокод ', h('strong', null, S.promo.code), ` (${S.promo.label}) е приложен`),
+    fill(box, h('span', { class: 'promo-chip' }, h('span', null, 'Промокод ', h('strong', null, S.promo.code), ` (${S.promo.label}) е приложен`),
       h('button', { type: 'button', class: 'link-btn', onclick: removePromo }, 'Махни')));
     return;
   }
