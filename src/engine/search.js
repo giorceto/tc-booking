@@ -59,16 +59,26 @@ class SearchEngine {
     return Object.keys(this.suppliers).filter((op) => this.isActive(op));
   }
 
+  // Операторите без лимит на търсенията (Sejour) – само при тях проверяваме съседните дати („гъвкави дати“).
+  // Summer Tour (Sedna) е с 2 търсения/мин, общи с TC Prices – допълнителните дати биха спрели търсенето на всички.
+  unlimitedOps() {
+    return this.activeOps().filter((op) => {
+      const c = this.suppliers[op];
+      return !(c.limiterStatus && c.limiterStatus().perMin > 0) && c.type !== 'sedna';
+    });
+  }
+
   // ---------- търсене по хотел ----------
   // onPart(publicResult) се вика всеки път, когато дойде отговор от доставчик (за стрийминг към сайта)
-  async searchHotel(hotelId, params, { force = false, onPart } = {}) {
+  // ops – само при тези оператори (гъвкавите дати – unlimitedOps); без него – при всички
+  async searchHotel(hotelId, params, { force = false, onPart, ops = null } = {}) {
     const h = this.catalog.get(hotelId);
     if (!h) throw new Error('Няма такъв хотел');
     const all = [];
     const errors = {};
     await Promise.all(
       Object.entries(h.links)
-        .filter(([op, link]) => this.suppliers[op] && this.isActive(op) && this.trusted(link))
+        .filter(([op, link]) => this.suppliers[op] && this.isActive(op) && this.trusted(link) && (!ops || ops.includes(op)))
         .map(async ([op, link]) => {
           try {
             const list = await this.cached(['H', op, link.code, params], force, async () => (await this.suppliers[op].search({ ...params, hotel: link.code })).offers);

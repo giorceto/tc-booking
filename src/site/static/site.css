@@ -845,6 +845,36 @@ button.link.small { font-size: 14px; padding: 4px 0 0; }
 .none h2 { margin: 0 0 6px; font-size: 26px; line-height: 1.2; }
 .none p { margin: 0 0 16px; color: var(--ink-2); }
 .none-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+/* гъвкави дати: отметката в календара и блокът на страницата на хотела */
+.flex-opt { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; }
+.flex-opt:hover { border-color: var(--line-2); }
+.flex-opt input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.flex-opt span { display: grid; gap: 2px; }
+.flex-opt small { color: var(--ink-2); font-size: 14px; line-height: 1.35; }
+.flex-box { margin: 0 0 20px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--band); }
+.flex-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+.flex-head h3 { margin: 0; font-size: 19px; }
+.flex-head .muted { font-size: 14.5px; }
+.flex-lead { margin: 4px 0 10px; }
+.flex-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.flex-card { display: grid; gap: 3px; justify-items: start; text-align: left; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.flex-card:hover { border-color: var(--accent); box-shadow: var(--shadow-card); }
+.flex-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fc-dates { font-weight: 600; }
+.fc-price { font-size: 21px; line-height: 1.2; }
+.fc-price small { font-size: 14px; font-weight: 400; color: var(--ink-2); }
+.fc-save { color: var(--ok); font-weight: 600; font-size: 15px; }
+.fc-meta { color: var(--ink-2); font-size: 14px; }
+.fc-go { margin-top: 4px; color: var(--accent); font-size: 15px; font-weight: 600; }
+.flex-all { margin: 4px 0 8px; }
+.flex-all summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 4px 0; }
+.flex-all ul { list-style: none; margin: 6px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.flex-all li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.flex-all li.mine { font-weight: 600; }
+.flex-all li.fa-none .fa-val, .flex-all li.fa-error .fa-val { color: var(--ink-2); font-weight: 400; }
+.flex-all .fa-val { white-space: nowrap; }
+.flex-all button.fa-val { padding: 0; font-weight: 600; }
+.flex-foot { margin: 6px 0 0; }
 .deal-note { margin: 0 0 16px; padding: 12px 14px; border-left: 3px solid var(--ok); background: var(--ok-soft); border-radius: 0 var(--r) var(--r) 0; }
 .deal-note.warn { border-left-color: var(--warn); background: var(--warn-soft); }
 .status .loading { font-size: 16px; color: var(--ink-2); }
