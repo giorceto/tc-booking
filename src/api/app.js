@@ -17,7 +17,7 @@
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
-const { parseSearch, parseBooking, today } = require('./params');
+const { parseSearch, parseBooking } = require('./params');
 const { HttpError, sendJson, readJson, clientIp, RateLimit } = require('./http');
 const { normArea } = require('../catalog/normalize');
 const { promoPrice, promoLabel } = require('../promo');
@@ -69,7 +69,6 @@ const LIMITS = {
   catalog: [120, 60000],
   promo: [10, 60000], // проверка на промо код – срещу налучкване
   search: [20, 60000],
-  flex: [20, 60000], // гъвкави дати – до 6 търсения при операторите без лимит на една заявка
   recheck: [20, 60000],
   booking: [5, 10 * 60000],
 };
@@ -127,7 +126,6 @@ function createApp({ engine, catalog, bookings, admin, content, settings, media 
     ['GET', /^\/api\/home$/, home, 'catalog'],
     ['GET', /^\/api\/hotels$/, hotels, 'catalog'],
     ['GET', /^\/api\/search$/, search, 'search'],
-    ['GET', /^\/api\/flex$/, flex, 'flex'],
     ['POST', /^\/api\/offer\/([A-Za-z0-9_-]{8,64})\/recheck$/, recheck, 'recheck'],
     ['POST', /^\/api\/booking$/, booking, 'booking'],
     ['GET', /^\/api\/hotel\/(H\d+)$/, hotelInfo, 'catalog'],
@@ -385,46 +383,6 @@ function createApp({ engine, catalog, bookings, admin, content, settings, media 
       res.end();
     }
     return undefined;
-  }
-
-  // ---------- гъвкави дати ----------
-  // Същият хотел, нощувки и гости, настаняване ±3 дни (без избраната дата и минали дати).
-  // Само при операторите без лимит (engine.unlimitedOps) – цената е най-ниската свободна за целия престой.
-  // status: ok – има цена; none – няма свободни стаи; error – операторите не отговориха (не е „няма места“).
-  async function flex({ query }) {
-    const { params } = parseSearch(query);
-    let { hotel } = parseSearch(query);
-    if (!hotel) throw new HttpError(400, 'Гъвкавите дати са за един хотел');
-    if (catalog.resolve) hotel = catalog.resolve(hotel);
-    const h = catalog.get(hotel);
-    if (!h || hiddenArea(h.area)) throw new HttpError(404, 'Няма такъв хотел');
-    const ops = engine.unlimitedOps().filter((op) => engine.trusted(h.links[op]));
-    const promo = findPromo(query.promo);
-    const shift = (d, k) => {
-      const x = new Date(`${d}T00:00:00Z`);
-      x.setUTCDate(x.getUTCDate() + k);
-      return x.toISOString().slice(0, 10);
-    };
-    const t = today();
-    const dates = [-3, -2, -1, 1, 2, 3].map((k) => shift(params.date, k)).filter((d) => d >= t);
-    // хотелът е само при оператори с лимит – съседните дати не се проверяват
-    if (!ops.length) return { params, periods: [], unsupported: true };
-    const t0 = Date.now();
-    const periods = await Promise.all(dates.map(async (date) => {
-      const out = { date, checkOut: shift(date, params.nights) };
-      try {
-        const r = await engine.searchHotel(hotel, { ...params, date }, { ops });
-        const x = r.hotels[0] ? withPromo(promo)(r.hotels[0]) : null;
-        const best = x && x.options.find((o) => o.available);
-        if (best) return { ...out, status: 'ok', price: best.price, priceBefore: best.priceBefore, currency: best.currency, board: best.boardLabel, room: best.room };
-        // всички оператори върнаха грешка – не знаем дали има места
-        return { ...out, status: Object.keys(r.errors || {}).length >= ops.length ? 'error' : 'none' };
-      } catch {
-        return { ...out, status: 'error' };
-      }
-    }));
-    log.info(`[flex] ${hotel} ${params.date}±3/${params.nights}н/${params.adults}+${params.childAges.length}: ${periods.filter((p) => p.status === 'ok').length}/${periods.length} с цена, ${ops.length} оп., ${Date.now() - t0} ms`);
-    return { params, periods };
   }
 
   // ---------- проверка на цената ----------

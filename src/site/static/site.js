@@ -109,9 +109,6 @@ const S = {
   roomSel: new Map(), // стая -> избран offerKey (изхранване)
   promo: null, // { code, label } – приложен промо код (цените с отстъпка ги смята сървърът)
   promoOpen: false,
-  flex: false, // „Датите ми са гъвкави“ – на страницата на хотела проверяваме и ±3 дни (api/flex)
-  flexRes: null, // { key, loading } | { key, data } | { key, error }
-  flexCtrl: null,
 };
 const infoCache = new Map(); // H -> Promise със снимките и описанието от сайта
 const infoData = new Map(); // H -> заредените данни (null – няма); липсва – още се зарежда
@@ -225,7 +222,7 @@ function renderDatesText() {
   else if (!S.checkOut) el.textContent = `${dShort(S.checkIn)} – изберете напускане`;
   else el.textContent = stayText(S.checkIn, S.checkOut);
   sub.hidden = !(S.checkIn && S.checkOut);
-  if (!sub.hidden) sub.textContent = plural(nightsOf(S.checkIn, S.checkOut), 'нощувка', 'нощувки') + (S.flex ? ' · ±3 дни' : '');
+  if (!sub.hidden) sub.textContent = plural(nightsOf(S.checkIn, S.checkOut), 'нощувка', 'нощувки');
 }
 
 function openCal() {
@@ -344,9 +341,6 @@ function renderCal() {
         h('button', { type: 'button', class: 'nav', 'aria-label': 'Предишен месец', onclick: () => shiftMonth(-1) }, '‹'),
         h('button', { type: 'button', class: 'nav', 'aria-label': 'Следващ месец', onclick: () => shiftMonth(1) }, '›')),
       h('div', { class: 'months', role: 'group', 'aria-label': 'Дни – със стрелките' }, grids)),
-    h('label', { class: 'flex-opt' },
-      h('input', { type: 'checkbox', checked: S.flex, onchange: (e) => setFlex(e.target.checked) }),
-      h('span', null, h('strong', null, 'Датите ми са гъвкави'), h('small', null, 'Ще ви покажем по-изгодни периоди до 3 дни по-рано или по-късно – със същите нощувки и гости'))),
     h('div', { class: 'cal-foot' },
       h('span', { class: 'hint' }, hint),
       S.checkIn ? h('button', { type: 'button', class: 'link', onclick: () => { S.checkIn = S.checkOut = null; renderDatesText(); renderCal(); } }, 'Изчисти') : null,
@@ -751,7 +745,6 @@ function renderAll() {
   else st.push(h('p', null, h('strong', null, where), ` · ${when}`));
   if (S.promo && S.results.size) st.push(h('p', { class: 'promo-on' }, `Промо код ${S.promo.code} (${S.promo.label}) е приложен – цените са с отстъпката.`));
   if (S.done && S.incomplete) st.push(h('p', { class: 'note' }, 'Част от цените не се заредиха. Опитайте отново след малко за пълен списък.'));
-  if (S.flex && S.results.size) st.push(h('p', { class: 'note flex-note' }, 'Гъвкави дати: отворете хотел – там ще видите по-изгодните периоди до 3 дни по-рано или по-късно.'));
   fill($('status'), ...st);
 
   $('list').hidden = !S.results.size;
@@ -1210,96 +1203,6 @@ window.addEventListener('popstate', () => {
 
 // Карта = една и съща стая (roomKey – по характеристики, не по името при оператора);
 // изхранванията ѝ – като избор с радио бутони, цената се сменя
-// ---------- гъвкави дати ----------
-function setFlex(on) {
-  S.flex = on;
-  renderDatesText();
-  if (S.params && S.params.date) saveUrl(S.params);
-  if (S.view === 'hotel' && S.params && S.params.date) renderHotelPage();
-  else if (S.params && S.params.date) renderAll();
-}
-
-const flexKey = (p) => [S.hotelId, p.date, p.nights, p.adults, p.childAges.join(','), S.promo ? S.promo.code : ''].join('|');
-
-// съседните дати за отворения хотел – веднъж за дати/гости/промо код
-function ensureFlex() {
-  const p = S.params;
-  if (!S.flex || S.view !== 'hotel' || !p || !p.date || !S.hotelId) return;
-  const key = flexKey(p);
-  if (S.flexRes && S.flexRes.key === key) return;
-  if (S.flexCtrl) S.flexCtrl.abort();
-  const ctrl = (S.flexCtrl = new AbortController());
-  S.flexRes = { key, loading: true };
-  const qs = new URLSearchParams({ hotel: S.hotelId, date: p.date, nights: p.nights, adults: p.adults });
-  if (p.childAges.length) qs.set('childAges', p.childAges.join(','));
-  if (S.promo) qs.set('promo', S.promo.code);
-  const done = (res) => {
-    if (S.flexCtrl !== ctrl) return;
-    S.flexRes = { key, ...res };
-    if (S.view === 'hotel') renderHotelPage();
-  };
-  fetch(`api/flex?${qs}`, { signal: ctrl.signal })
-    .then(async (r) => {
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || 'flex');
-      done({ data: j });
-    })
-    .catch((e) => e.name !== 'AbortError' && done({ error: true }));
-}
-
-// избран период от „Гъвкави дати“ – ново търсене за него (при всички туроператори)
-function pickFlex(q) {
-  S.checkIn = q.date;
-  S.checkOut = q.checkOut;
-  renderDatesText();
-  const r = readForm();
-  if (!r.params) return;
-  search(r.params);
-  const rooms = $('h-rooms');
-  if (rooms) rooms.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-// x – хотелът за избраните дати (null – няма свободни стаи)
-function flexBlock(x) {
-  const p = S.params;
-  const r = S.flexRes;
-  if (!S.flex || !p || !p.date || !r || r.key !== flexKey(p)) return null;
-  const box = (...kids) => h('section', { class: 'flex-box', 'aria-live': 'polite' },
-    h('div', { class: 'flex-head' }, h('h3', null, 'Гъвкави дати'),
-      h('span', { class: 'muted' }, `до 3 дни по-рано или по-късно · ${plural(p.nights, 'нощувка', 'нощувки')} · ${pax(p.adults, p.childAges.length)} · 1 стая`)),
-    ...kids);
-  if (r.loading || !S.done) return box(h('p', { class: 'loading' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Проверяваме съседните дати…'));
-  if (r.error) return box(h('p', { class: 'note' }, 'Не успяхме да проверим съседните дати. Опитайте отново след малко.'));
-  if (r.data.unsupported) return box(h('p', { class: 'muted' }, 'За този хотел не можем да проверим съседните дати автоматично. Пишете ни и ще ги проверим.'));
-
-  const base = x ? x.options.find((o) => o.available) : null;
-  const basePrice = base ? base.price : null;
-  const ok = r.data.periods.filter((q) => q.status === 'ok');
-  const cheaper = ok.filter((q) => basePrice == null || q.price < basePrice).sort((a, b) => a.price - b.price).slice(0, 3);
-  const lead = cheaper.length
-    ? h('p', { class: 'flex-lead' }, basePrice == null ? 'Свободни стаи в съседни дати:' : `${cheaper.length === 1 ? 'По-изгоден период' : 'По-изгодни периоди'} от вашите дати (${money(basePrice, base.currency)}):`)
-    : basePrice != null && ok.length ? h('p', { class: 'flex-lead' }, 'Вашите дати са с най-ниската цена от проверените периоди.')
-    : !ok.length ? h('p', { class: 'flex-lead' }, 'Не намерихме свободни стаи и в съседните дати.') : null;
-  const cards = cheaper.length ? h('div', { class: 'flex-cards' }, cheaper.map((q) => h('button', { type: 'button', class: 'flex-card', onclick: () => pickFlex(q), 'aria-label': `${stayText(q.date, q.checkOut)}, общо ${money(q.price, q.currency)} – избери тези дати` },
-    h('span', { class: 'fc-dates' }, stayText(q.date, q.checkOut)),
-    h('strong', { class: 'fc-price' }, money(q.price, q.currency), h('small', null, ' общо')),
-    basePrice != null ? h('span', { class: 'fc-save' }, `с ${money(basePrice - q.price, q.currency)} по-малко`) : null,
-    q.board ? h('span', { class: 'fc-meta' }, q.board) : null,
-    h('span', { class: 'fc-go' }, 'Избери тези дати →')))) : null;
-
-  // всички проверени периоди – с общата цена
-  const rows = [...r.data.periods, { date: p.date, checkOut: addDays(p.date, p.nights), status: base ? 'ok' : 'none', price: basePrice, currency: base && base.currency, mine: true }]
-    .sort((a, b) => (a.date < b.date ? -1 : 1));
-  const val = (q) => (q.status === 'ok' ? money(q.price, q.currency) : q.status === 'none' ? 'няма свободни стаи' : 'не успяхме да проверим');
-  const table = h('details', { class: 'flex-all', open: !cheaper.length && ok.length > 0 },
-    h('summary', null, `Всички проверени периоди (${rows.length})`),
-    h('ul', null, rows.map((q) => h('li', { class: `${q.mine ? 'mine ' : ''}fa-${q.status}` },
-      h('span', null, stayText(q.date, q.checkOut), q.mine ? h('small', null, ' · вашите дати') : null),
-      q.mine || q.status !== 'ok' ? h('span', { class: 'fa-val' }, val(q)) : h('button', { type: 'button', class: 'link fa-val', onclick: () => pickFlex(q) }, val(q))))));
-  return box(lead, cards, table,
-    h('p', { class: 'muted small flex-foot' }, 'Цената е общо за престоя – най-ниската свободна стая. За другите дати проверяваме при част от туроператорите; щом изберете период, търсим при всички.'));
-}
-
 function roomGroups(options) {
   const m = new Map();
   for (const o of options) {
@@ -1322,7 +1225,6 @@ function renderHotelPage() {
   const p = S.params;
   const box = $('hotel');
   hotelInfo(id); // снимките и описанието – щом дойдат, страницата се рисува пак
-  ensureFlex();
   const info = infoData.get(id);
 
   const name = (x && x.name) || (info && info.name) || (S.target && S.target.label) || '';
@@ -1364,13 +1266,11 @@ function renderHotelPage() {
   else if (!x) {
     if (dealNote(id, null)) roomsBody.push(dealNote(id, null));
     roomsBody.push(noResults(niceName(name), when.replace(/ · /g, ', '), area));
-    roomsBody.push(flexBlock(null));
   }
   else {
     if (!S.done) roomsBody.push(h('p', { class: 'loading' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Търсим още цени…'));
     if (S.done && S.incomplete) roomsBody.push(h('p', { class: 'note' }, 'Част от цените не се заредиха. Опитайте отново след малко.'));
     if (S.done && dealNote(id, x)) roomsBody.push(dealNote(id, x));
-    roomsBody.push(flexBlock(x));
     roomsBody.push(h('div', { class: 'rooms' }, groups.map((g) => roomCard(x, g))));
   }
 
@@ -1508,7 +1408,6 @@ function saveUrl(p, push = false) {
   qs.set('adults', p.adults);
   if (p.childAges.length) qs.set('childAges', p.childAges.join(','));
   if (S.promo) qs.set('promo', S.promo.code);
-  if (S.flex) qs.set('flex', '1');
   if (push) history.pushState(null, '', `?${qs}`);
   else history.replaceState(null, '', `?${qs}`);
 }
@@ -1537,7 +1436,6 @@ function loadUrl() {
   }
   const adults = Number(q.get('adults'));
   if (adults >= 1 && adults <= 6) S.adults = adults;
-  S.flex = q.get('flex') === '1';
   S.childAges = (q.get('childAges') || '').split(',').filter((x) => /^\d+$/.test(x) && Number(x) <= 17).slice(0, 3);
   renderDatesText();
   renderPaxText();
