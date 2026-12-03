@@ -29,3 +29,14 @@ test('картата: без innerHTML и без външни библиотек
   assert.ok(html.indexOf('map.js') < html.indexOf('site.js'), 'map.js се зарежда преди site.js');
   assert.ok(html.includes('<!--MAP-->'));
 });
+
+test('„Сподели офертата“: линкът пише същите параметри, които страницата чете', () => {
+  const js = read('site/static/site.js');
+  const fn = (name) => js.slice(js.indexOf(`function ${name}(`), js.indexOf('\n}\n', js.indexOf(`function ${name}(`)));
+  const written = [...fn('shareUrl').matchAll(/qs\.set\('(\w+)'/g)].map((m) => m[1]);
+  const read_ = new Set([...fn('loadUrl').matchAll(/q\.get\('(\w+)'\)/g)].map((m) => m[1]));
+  assert.deepStrictEqual(written.filter((k) => !read_.has(k)), []);
+  for (const k of ['room', 'board', 'price']) assert.ok(written.includes(k), k);
+  // докато е същият престой, адресът пази споделената оферта (иначе презареждане я губи)
+  assert.match(fn('saveUrl'), /qs\.set\('room'/);
+});
