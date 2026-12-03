@@ -955,3 +955,6 @@ body.is-home .first.ext ~ main .promo:not(:empty), body.is-home .first.ext ~ mai
 .room-card.shared { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
 .shared-badge { justify-self: start; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft, #e8f0fb); border-radius: 999px; padding: 3px 10px; }
 .deal-note.info { display: flex; align-items: center; gap: 8px; border-left-color: var(--accent); background: var(--accent-soft, #e8f0fb); }
+.room-foot { flex-wrap: wrap; }
+.room-foot small { white-space: nowrap; }
+.room-acts { margin-left: auto; }
