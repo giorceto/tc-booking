@@ -12,6 +12,7 @@
 //   banner      – лентата под търсачката: { text, code, active }
 //   areaImages  – снимка на курорт на началната страница: { SIDE: 'https://www.tours-club.com/…' }
 //   areaVideos  – видео горе на страницата на курорта (само на компютър): { KEMER: 'media/….mp4' }
+//   areaVideoCredits – източник на видеото, на сайта „Видео: …“: { KEMER: 'GoTürkiye' }
 //   hotEnabled  – „Горещи цени“ на началната страница (по подразбиране да)
 //   coverHotel  – хотелът със снимката на първия екран (H-номер; по подразбиране Letoonia Club & Hotel, Фетие)
 //   hotDates    – датите за „Горещи цени“ от админа: [{ id, date, nights, adults, label, hotels: [H…] }]; празно – автоматично
@@ -295,15 +296,24 @@ class Settings {
     return (this.data.areaVideos || {})[String(area || '').toUpperCase()] || '';
   }
 
-  // само качено тук (media/….mp4) – не от чужди сайтове
-  setAreaVideo(area, url) {
+  areaVideoCredit(area) {
+    return (this.data.areaVideoCredits || {})[String(area || '').toUpperCase()] || '';
+  }
+
+  // само качено тук (media/….mp4) – не от чужди сайтове; credit – източникът („GoTürkiye“), без него – без надпис
+  setAreaVideo(area, url, credit = '') {
     const a = String(area || '').trim().toUpperCase();
     const u = String(url || '').trim();
+    const c = String(credit || '').replace(/\s+/g, ' ').trim().replace(/^видео:\s*/i, '');
     if (!a) throw new Error('Няма курорт');
     if (u && !isVideoUrl(u)) throw new Error('Първо качете видеото (MP4)');
+    if (c.length > 60) throw new Error('Източникът е до 60 знака');
     this.data.areaVideos = { ...(this.data.areaVideos || {}) };
+    this.data.areaVideoCredits = { ...(this.data.areaVideoCredits || {}) };
     if (u) this.data.areaVideos[a] = u;
     else delete this.data.areaVideos[a];
+    if (u && c) this.data.areaVideoCredits[a] = c;
+    else delete this.data.areaVideoCredits[a];
     this.save();
   }
 

@@ -8,6 +8,18 @@
 // за да работи и зад Caddy с префикс (busrent.eu/book/), и на собствен домейн.
 // Индексиране – само с SEO_INDEX=1 (иначе noindex навсякъде) и PUBLIC_URL за пълните адреси (canonical, sitemap).
 const { translit, parseStars } = require('../catalog/normalize');
+const fs = require('fs');
+const path = require('path');
+
+// логото на източника на видеото вместо текста „Видео: …“ (бяло, вградено в страницата – CSP не пуска чужди картинки)
+// goturkiye.svg – логото „Türkiye“ от goturkiye.com (без лентата „Sustainable“), както е в края на видеата им
+const CREDIT_LOGOS = [[/go\s*t[uü]rkiye/i, fs.readFileSync(path.join(__dirname, 'logos', 'goturkiye.svg'), 'utf8').replace('<svg ', '<svg aria-hidden="true" focusable="false" ')]];
+const creditHtml = (credit, esc) => {
+  const logo = (CREDIT_LOGOS.find(([re]) => re.test(credit)) || [])[1];
+  return logo
+    ? `<small class="ah-credit ah-credit-logo"><span class="vh">Видео: ${esc(credit)}</span>${logo}</small>`
+    : `<small class="ah-credit">Видео: ${esc(credit)}</small>`;
+};
 
 const AREA_BG = {
   ANTALYA: 'Анталия', BELEK: 'Белек', SIDE: 'Сиде', ALANYA: 'Алания', KEMER: 'Кемер', BODRUM: 'Бодрум', MARMARIS: 'Мармарис',
@@ -45,8 +57,8 @@ function snippet(text, max = 155) {
  * @param searchable  (h) => може ли хотелът да се търси (курортът не е скрит, има активен оператор)
  */
 // boardsOf(h, текст на описанието) -> ['UAI', 'AI', …] – изхранванията за филтъра на курорта (src/content/boards.js)
-// areaVideo(area) – видеото горе на страницата на курорта (админ → Снимки на курортите), areaImage(area) – снимката му
-function createSeo({ catalog, content = null, geo = null, legal = null, searchable, template, publicUrl = '', index = false, heroImage = '', boardsOf = () => [], areaVideo = () => '', areaImage = () => '', cacheMs = 10 * 60000 }) {
+// areaVideo(area) – видеото горе на страницата на курорта (админ → Снимки на курортите), areaVideoCredit(area) – източникът му, areaImage(area) – снимката му
+function createSeo({ catalog, content = null, geo = null, legal = null, searchable, template, publicUrl = '', index = false, heroImage = '', boardsOf = () => [], areaVideo = () => '', areaVideoCredit = () => '', areaImage = () => '', cacheMs = 10 * 60000 }) {
   const base = publicUrl.replace(/\/+$/, '');
   const abs = (p) => (base ? `${base}/${p}` : '');
   // снимките от нашия сървър (media/…) са с относителен адрес – за Google и социалните мрежи трябва пълен
@@ -145,8 +157,9 @@ function createSeo({ catalog, content = null, geo = null, legal = null, searchab
     // с видео: заглавието е върху него – видеото тръгва само на компютър (site.js → initAreaVideo), иначе остава снимката
     const video = areaVideo(a.area);
     const poster = areaImage(a.area) || (firstImg ? firstImg.s.big : '');
+    const credit = video ? areaVideoCredit(a.area) : '';
     const head = video
-      ? `<div class="sec-head area-hero">${poster ? `<img class="ah-poster" src="${esc(poster)}" alt="" decoding="async">` : ''}<video class="ah-video" data-src="${esc(video)}" muted loop playsinline preload="none" aria-hidden="true"${poster ? ` poster="${esc(poster)}"` : ''}></video><div class="ah-txt"><h1>Хотели в ${esc(name)}</h1><p>${esc(intro)}</p></div></div>`
+      ? `<div class="sec-head area-hero">${poster ? `<img class="ah-poster" src="${esc(poster)}" alt="" decoding="async">` : ''}<video class="ah-video" data-src="${esc(video)}" muted loop playsinline preload="none" aria-hidden="true"${poster ? ` poster="${esc(poster)}"` : ''}></video><div class="ah-txt"><h1>Хотели в ${esc(name)}</h1><p>${esc(intro)}</p></div>${credit ? creditHtml(credit, esc) : ''}</div>`
       : `<div class="sec-head"><h1>Хотели в ${esc(name)}</h1><p>${esc(intro)}</p></div>`;
     const seo = `<section id="seo" class="seo-area">${head}`
       + `<div class="area-layout"><aside id="area-filters" class="side" aria-label="Филтри"></aside><div class="list-main"><div id="area-bar" class="sortbar"></div>`

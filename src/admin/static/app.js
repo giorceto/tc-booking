@@ -1074,6 +1074,8 @@ function drawHome(box, r) {
   const aUrl = h('input', { placeholder: `${r.siteUrl}/img/…jpg`, 'aria-label': 'Адрес на снимката', class: 'h-wide' });
   const custom = Object.entries(r.areaImages);
   const videos = Object.entries(r.areaVideos || {});
+  const credits = r.areaVideoCredits || {};
+  const vCredit = h('input', { placeholder: 'Източник, напр. GoTürkiye', maxlength: '60', 'aria-label': 'Източник на видеото' });
   // снимката на първия екран
   const cIn2 = h('input', { value: r.cover.hotelId || '', placeholder: 'H-номер, напр. H545', 'aria-label': 'Хотел за първия екран', class: 'promo-code' });
   const coverBox = h('section', { class: 'markup-box' },
@@ -1090,10 +1092,15 @@ function drawHome(box, r) {
     h('p', { class: 'muted small' }, `По подразбиране е снимката на най-добрия хотел в курорта. Тук може да се сложи друга – от нашия сайт (${r.siteUrl}) или качен оригинал (JPEG, поне 1600 px, до 6 MB). Празен адрес връща подразбиращата се.`),
     h('form', { class: 'promo-form', onsubmit: (e) => { e.preventDefault(); act('api/area-image', { area: aSel.value, url: aUrl.value }, 'Записано'); } }, aSel, aUrl, h('button', { class: 'primary', type: 'submit' }, 'Запиши'),
       fileButton('Качи оригинал за курорта', (res) => act('api/area-image', { area: aSel.value, url: res.url }, `${AREA_NAMES[aSel.value] || aSel.value}: снимката е сменена`)),
-      fileButton('Качи видео за курорта', (res) => act('api/area-video', { area: aSel.value, url: res.url }, `${AREA_NAMES[aSel.value] || aSel.value}: видеото е горе на страницата на курорта`), true)),
-    h('p', { class: 'muted small' }, 'Видеото (MP4, до 40 MB, най-добре 1920 px и 15–30 секунди без звук) е горе на страницата на курорта, под заглавието – само на компютър; на телефона остава снимката. Качвайте само видео, за което имаме права.'),
-    videos.length ? h('ul', { class: 'h-imgs' }, videos.map(([a, u]) => h('li', null, h('video', { src: mediaSrc(u), muted: '', preload: 'metadata' }), h('span', null, `${AREA_NAMES[a] || a} – видео`),
-      h('button', { class: 'small-btn', onclick: () => act('api/area-video', { area: a, url: '' }, 'Видеото е махнато') }, 'Махни')))) : null,
+      vCredit,
+      fileButton('Качи видео за курорта', (res) => act('api/area-video', { area: aSel.value, url: res.url, credit: vCredit.value }, `${AREA_NAMES[aSel.value] || aSel.value}: видеото е горе на страницата на курорта`), true)),
+    h('p', { class: 'muted small' }, 'Видеото (MP4, до 40 MB, най-добре 1920 px и 15–30 секунди без звук) е горе на страницата на курорта, под заглавието – само на компютър; на телефона остава снимката. Качвайте само видео, за което имаме права. Източникът (напр. GoTürkiye) е долу вдясно на видеото – „Видео: GoTürkiye“; празно – без надпис.'),
+    videos.length ? h('ul', { class: 'h-imgs' }, videos.map(([a, u]) => {
+      const cr = h('input', { value: credits[a] || '', placeholder: 'Източник', maxlength: '60', 'aria-label': `Източник на видеото – ${AREA_NAMES[a] || a}` });
+      return h('li', null, h('video', { src: mediaSrc(u), muted: '', preload: 'metadata' }), h('span', null, `${AREA_NAMES[a] || a} – видео`), cr,
+        h('button', { class: 'small-btn', onclick: () => act('api/area-video', { area: a, url: u, credit: cr.value }, 'Записано') }, 'Запиши'), ' ',
+        h('button', { class: 'small-btn', onclick: () => act('api/area-video', { area: a, url: '' }, 'Видеото е махнато') }, 'Махни'));
+    })) : null,
     custom.length ? h('ul', { class: 'h-imgs' }, custom.map(([a, u]) => h('li', null, h('img', { src: mediaSrc(u), alt: '' }), h('span', null, AREA_NAMES[a] || a),
       h('button', { class: 'small-btn', onclick: () => act('api/area-image', { area: a, url: '' }, 'Махната') }, 'Махни')))) : null);
 
